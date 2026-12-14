@@ -12,6 +12,15 @@ Web app statis (tanpa build) untuk latihan OSCE 6 stase: 101 Anamnesis, 102 PPE/
    - Per stase: **Kandidat** (timer + soal saja), **Penguji** (timer + kontrol, skenario lengkap, checklist 0/1/2,
      profesionalisme 0-4, simpan nilai), **Pasien** (identitas, emosi yang diperankan, naskah jawaban).
 
+## Fitur tampilan
+- Responsif: HP (1 kolom, tab Checklist/Skenario), tablet, laptop (2 kolom, panel kiri menempel).
+- Mode gelap otomatis mengikuti pengaturan perangkat. Tanpa emoji.
+- Penguji: item aktif disorot, tombol "Berikut" lompat ke item yang belum dinilai, nilai dan progres menempel di bawah. Di laptop: tombol 0/1/2 menilai item aktif, panah atas/bawah pindah item.
+- Pasien simulasi: kolom cari pertanyaan di naskah (mis. ketik "obat").
+- Koordinator: QR dan link undangan (`#/sesi/KODE`), kontrol timer/acak per stase, rekap + CSV.
+- Randomizer: tombol Spasi untuk acak paket di laptop; cari skenario di bank soal.
+- Bisa dipasang ke layar utama (PWA) dan tetap terbuka saat offline setelah sekali dibuka.
+
 ## Menyambungkan HP (Supabase Realtime, gratis)
 Tanpa langkah ini app jalan di **mode tes**: sinkron hanya antar tab di satu perangkat.
 1. Buka https://supabase.com → Sign in → **New project** (nama bebas, region Singapore, password DB bebas).
@@ -32,7 +41,7 @@ Tidak ada build step. Buka `index.html` lewat http (bukan file://).
 - `data-kasus.js`: kasus anamnesis & integrasi (naskah pasien, key findings, hipotesis, DD, TTV/PF).
 - `data-stase.js`: checklist tiap stase + generator PPE (kombinasi APD) dan antropometri (angka acak + kunci hitung).
 - Checklist mengikuti manual skills lab FK UNS 2026 dan catatan kelompok. Hal yang tidak tertulis di modul
-  (mis. urutan lepas penutup kepala di luar ruang operasi) diberi tanda ⚠️ di naskah penguji.
+  (mis. urutan lepas penutup kepala di luar ruang operasi) diberi tanda peringatan (!) di naskah penguji.
 
 ## Catatan batasan v1
 - Z-score anak tidak dihitung otomatis; kunci menyebut grafik WHO yang dipakai + kategori Permenkes 2/2020.

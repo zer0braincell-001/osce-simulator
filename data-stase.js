@@ -552,7 +552,12 @@
     {
       id: 'ppe', kode: '102', nama: 'PPE / Aseptik', warna: '#0891b2',
       keys: () => [...PPE_SOLO, ...PPE_LUAR, ...PPE_DALAM],
-      label: (key) => { const b = ppeBuild(key); return b.judul + (key.startsWith('solo') ? '' : ' — ' + key.split('|').slice(1).join(', ')); },
+      label: (key) => {
+        const b = ppeBuild(key); if (key.startsWith('solo')) return b.judul;
+        const p = key.split('|'), M = { apron: 'apron', gown: 'gown', goggle: 'goggle', faceshield: 'face shield', keduanya: 'goggle + face shield', nonsteril: 'sarung tangan non-steril', steril: 'sarung tangan steril', handrub: 'handrub', handwash: 'handwash', surgrub: 'surgical handrub', surgscrub: 'surgical handscrub' };
+        const x = p[0] === 'luar' ? [M[p[1]], M[p[2]], p[3] === '1' ? 'penutup kepala' : '', M[p[4]], M[p[5]]] : [M[p[1]], p[2] === '1' ? 'apron' : '', p[3] === '1' ? 'gown' : '', M[p[4]]];
+        return (p[0] === 'luar' ? 'Luar OK: ' : 'Dalam OK: ') + x.filter(Boolean).join(', ');
+      },
       build(key, rng) {
         const b = ppeBuild(key);
         return { judul: 'PPE: ' + b.judul, soal: b.soal, items: b.items, catatanUrutan: b.catatan, idn: identitas(rng, 'LP', [20, 22]) };
