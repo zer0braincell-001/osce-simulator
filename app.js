@@ -122,18 +122,23 @@
   }
 
   // ---------- audio OSCE: diputar koordinator, waktu dibagikan ke semua penguji ----------
-  // Titik bunyi diukur dari OSCE.mp3 (84 menit): 12 putaran x 7 menit.
-  // Bunyi pendek (peringatan) sekitar 68 detik sebelum tiap bel; bel terakhir (84:00) = selesai.
+  // Titik bunyi diukur dari OSCE.mp3 (84 menit): pembukaan ~13 dtk, lalu 12 putaran.
+  // MULAI = bunyi tanda mulai tiap putaran, BEL = bel akhir putaran, PERINGATAN = bunyi pendek ~66 dtk sebelum bel.
+  // Di antara BEL dan MULAI berikutnya = waktu pindah stase. Bel ke-12 (84:00) = selesai.
   const AU_SRC = 'audio/osce.mp3', AU_DUR = 5044;
   const BEL = Array.from({ length: 12 }, (_, i) => (i === 0 ? 422.15 : 420 * (i + 1) + 0.2));
+  const MULAI = Array.from({ length: 12 }, (_, i) => (i === 0 ? 13.52 : i === 1 ? 431.52 : 420 * i + 6.02));
   const PERINGATAN = Array.from({ length: 12 }, (_, i) => (i === 0 ? 356 : 420 * (i + 1) - 68));
   const auState = () => Sync.get('au') || { st: 'idle' };
   function auPos(a) { a = a || auState(); if (a.st === 'run') return (Date.now() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
+  // fase: buka (pembukaan), uji (putaran berjalan), pindah (antara bel dan tanda mulai), selesai
   function auInfo(a) {
-    a = a || auState(); const t = auPos(a);
-    const k = BEL.findIndex((b) => t < b); // putaran yang sedang berjalan (0-based), -1 = selesai
-    if (k < 0 || a.st === 'done') return { selesai: true, t, putaran: 12 };
-    return { t, putaran: k + 1, sisa: BEL[k] - t, mepet: t >= PERINGATAN[k], mulai: a.st !== 'idle' };
+    a = a || auState(); const t = auPos(a), mulai = a.st !== 'idle';
+    if (a.st === 'done' || t >= BEL[11]) return { fase: 'selesai', t, putaran: 12, mulai };
+    if (t < MULAI[0]) return { fase: 'buka', t, putaran: 1, sisa: MULAI[0] - t, mulai };
+    const k = BEL.findIndex((b) => t < b);
+    if (t < MULAI[k]) return { fase: 'pindah', t, putaran: k + 1, sisa: MULAI[k] - t, mulai };
+    return { fase: 'uji', t, putaran: k + 1, sisa: BEL[k] - t, mepet: t >= PERINGATAN[k], mulai };
   }
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   function auPill() {
@@ -142,15 +147,22 @@
   }
   function tickAu() {
     const a = auState(), inf = auInfo(a);
+    const selesai = inf.fase === 'selesai', jeda = a.st === 'pause' ? ' (jeda)' : '';
+    const pill = selesai ? 'Selesai' : inf.fase === 'buka' ? `Pembukaan · ${mmss(inf.sisa)}` : inf.fase === 'pindah' ? `Pindah ke P${inf.putaran} · ${mmss(inf.sisa)}` : `P${inf.putaran} · ${mmss(inf.sisa)}`;
+    const sub = selesai ? 'Semua putaran selesai'
+      : !inf.mulai ? 'Belum dimulai · pembukaan, lalu 12 putaran'
+      : inf.fase === 'buka' ? `Pembukaan · putaran 1 mulai sebentar lagi${jeda}`
+      : inf.fase === 'pindah' ? `Pindah stase · putaran ${inf.putaran} mulai sebentar lagi${jeda}`
+      : `Putaran ${inf.putaran} dari 12 · ${a.st === 'pause' ? 'dijeda' : inf.mepet ? 'sebentar lagi bel' : 'sisa waktu sampai bel'}`;
     $$('[data-au]').forEach((el) => {
-      const teks = inf.selesai ? 'Selesai' : `P${inf.putaran} · ${mmss(inf.sisa)}${a.st === 'pause' ? ' (jeda)' : ''}`;
-      if (el.dataset.au === 'pill') { const t = $('[data-au-teks]', el); if (t) t.textContent = teks; }
-      if (el.dataset.au === 'big') el.textContent = inf.selesai ? 'Selesai' : mmss(inf.sisa);
-      if (el.dataset.au === 'sub') el.textContent = inf.selesai ? 'Semua putaran selesai' : !inf.mulai ? 'Belum dimulai · 12 putaran x 7 menit' : `Putaran ${inf.putaran} dari 12 · ${a.st === 'pause' ? 'dijeda' : inf.mepet ? 'sebentar lagi bel' : 'menuju bel berikutnya'}`;
-      el.classList.toggle('mepet', !inf.selesai && inf.mulai && inf.mepet);
-      el.classList.toggle('selesai', !!inf.selesai);
+      if (el.dataset.au === 'pill') { const t = $('[data-au-teks]', el); if (t) t.textContent = pill + jeda; }
+      if (el.dataset.au === 'big') el.textContent = selesai ? 'Selesai' : !inf.mulai ? mmss(BEL[0] - MULAI[0]) : mmss(inf.sisa);
+      if (el.dataset.au === 'sub') el.textContent = sub;
+      el.classList.toggle('mepet', inf.fase === 'uji' && inf.mulai && !!inf.mepet);
+      el.classList.toggle('pindah', inf.fase === 'pindah' || inf.fase === 'buka');
+      el.classList.toggle('selesai', selesai);
     });
-    $$('.slots i').forEach((el, i) => { el.className = inf.selesai || i < inf.putaran - 1 ? 'lewat' : i === inf.putaran - 1 && inf.mulai ? 'kini' : ''; });
+    $$('.slots i').forEach((el, i) => { el.className = selesai || i < inf.putaran - 1 ? 'lewat' : i === inf.putaran - 1 && inf.mulai && inf.fase === 'uji' ? 'kini' : ''; });
     if (player && !player.paused && a.st === 'run' && Math.abs(auPos(a) - player.currentTime) > 0.8 && Date.now() - lastSync > 3000) syncDariPlayer();
   }
   setInterval(tickAu, 250);
@@ -170,7 +182,7 @@
   }
   function auJeda() { const t = player && !player.paused ? player.currentTime : auPos(); if (player) player.pause(); Sync.set('au', { st: 'pause', pos: t }); }
   function auReset() { if (player) { player.pause(); player.currentTime = 0; } Sync.set('au', { st: 'idle' }); }
-  function auLompat(k) { // ke 5 detik sebelum bel putaran k (1..12), atau ke awal
+  function auLompat(k) { // ke 5 detik sebelum bel yang mengakhiri putaran k-1, atau ke awal
     const t = k <= 1 ? 0 : BEL[k - 2] - 5;
     const p = getPlayer(); p.currentTime = t;
     if (!p.paused) syncDariPlayer(); else Sync.set('au', { st: 'pause', pos: t });

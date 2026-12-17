@@ -273,3 +273,4 @@ button.action { border: 1px solid var(--bd); text-align: left; width: 100%; font
 .slots i.kini { background: var(--warn); }
 @media (max-width: 560px) { .bar .pill .st-teks { display: none; } }
 @media (max-width: 560px) { .hide-mobile-inline { display: none; } }
+.au-pill.pindah, .au-big.pindah { color: var(--acc); opacity: .7; }
