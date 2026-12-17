@@ -122,16 +122,16 @@
   }
 
   // ---------- audio OSCE: diputar koordinator, waktu dibagikan ke semua penguji ----------
-  // Titik bunyi diukur dari audio/osce.mp3 (sudah diedit, 88 menit). Urutan tiap putaran:
+  // Titik bunyi diukur dari audio/osce.mp3 (sudah diedit, 87 menit). Urutan tiap putaran:
   // MASUK = suara "silakan masuk, silakan membaca soal" -> 5 dtk -> MULAI = putaran 7 menit dimulai -> BEL.
-  // Setelah bel: PINDAH = suara pindah stase -> 10 dtk -> MASUK putaran berikutnya. PERINGATAN = bunyi pendek sebelum bel.
-  // Bel ke-12 (87:56) = selesai.
-  const AU_SRC = 'audio/osce.mp3?v=3', AU_DUR = 5280;
-  const MASUK = [13.84, 453.63, 893.37, 1333.11, 1772.85, 2212.59, 2652.33, 3092.07, 3531.81, 3971.55, 4411.29, 4851.03];
+  // Setelah bel: PINDAH = ~1 dtk setelah bel mulai -> 10 dtk (suara pindah stase di tengahnya) -> MASUK putaran berikutnya. PERINGATAN = bunyi pendek sebelum bel.
+  // Bel ke-12 (87:18) = selesai.
+  const AU_SRC = 'audio/osce.mp3?v=4', AU_DUR = 5242;
+  const MASUK = [13.84, 450.13, 886.37, 1322.61, 1758.85, 2195.09, 2631.33, 3067.57, 3503.81, 3940.05, 4376.29, 4812.53];
   const MULAI = MASUK.map((m) => m + 5);
   const BEL = MULAI.map((m) => m + 420);
-  const PINDAH = [443.63, 883.37, 1323.11, 1762.85, 2202.59, 2642.33, 3082.07, 3521.81, 3961.55, 4401.29, 4841.03];
-  const PERINGATAN = [372.73, 812.47, 1250.21, 1689.95, 2129.69, 2569.43, 3009.17, 3448.91, 3888.65, 4328.39, 4768.13, 5207.87];
+  const PINDAH = [440.13, 876.37, 1312.61, 1748.85, 2185.09, 2621.33, 3057.57, 3493.81, 3930.05, 4366.29, 4802.53];
+  const PERINGATAN = [372.73, 808.97, 1243.21, 1679.45, 2115.69, 2551.93, 2988.17, 3424.41, 3860.65, 4296.89, 4733.13, 5169.37];
   const auState = () => Sync.get('au') || { st: 'idle' };
   function auPos(a) { a = a || auState(); if (a.st === 'run') return (Date.now() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
   // fase: buka (pembukaan), masuk (5 dtk baca soal), uji (putaran 7 menit), bel (bel berbunyi), pindah (10 dtk), selesai
@@ -204,7 +204,7 @@
   function auIkuti() { const a = auState(); if (player && !player.paused && (a.st === 'pause' || a.st === 'idle')) player.pause(); }
   function kartuAudio() {
     const a = auState(), main = player && !player.paused;
-    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">88 menit</span></div>
+    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">87 menit</span></div>
       <div class="au-big" data-au="big">--:--</div><div class="au-sub" data-au="sub"></div>
       <div class="slots">${BEL.map(() => '<i></i>').join('')}</div>
       <div class="row" style="justify-content:center;margin-top:12px">
