@@ -3,23 +3,22 @@
 Web app statis (tanpa build) untuk latihan OSCE 6 stase: 101 Anamnesis, 102 PPE/Aseptik,
 103 Pemeriksaan fisik, 104 Ekstremitas, 105 Antropometri, 106 Integrasi.
 
-## Dua mode
-1. **Latihan berkelompok** (`#/acak`): randomizer soal per stase, acak tanpa ulang sampai semua
-   skenario keluar, progres cakupan, timer, naskah + checklist bisa dibuka. Tidak butuh internet setelah halaman terbuka.
-2. **Simulasi OSCE realtime** (`#/sesi`): semua HP masuk dengan kode sesi yang sama, lalu pilih peran:
-   - **Koordinator**: durasi, daftar peserta (rotasi otomatis), acak soal semua stase, mulai/jeda/reset semua timer,
-     ronde berikutnya, bel, rekap nilai + unduh CSV, daftar HP online.
-   - Per stase: **Kandidat** (timer + soal saja), **Penguji** (timer + kontrol, skenario lengkap, checklist 0/1/2,
-     profesionalisme 0-4, simpan nilai), **Pasien** (identitas, emosi yang diperankan, naskah jawaban).
+## Alur
+Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per stase (waktu mengikuti bel).
+- **Koordinator**: buat room (kode 4 huruf), bagikan QR/link, isi daftar SGD, pantau **tabel feedback**
+  (nama x stase). Ketuk sel untuk membaca feedback, lalu salin semua atau unduh CSV.
+- **Penguji**: masuk room, pilih Penguji, pilih stase. Saat teman SGD masuk, ketuk namanya:
+  soal diacak dari bank soal (tanpa ulang dalam satu room), bisa diacak ulang, dipilih dari bank, atau ditulis sendiri.
+  Tombol "Tampilkan ke mahasiswa" menampilkan soal layar penuh. Checklist dipakai sebagai panduan:
+  ketuk item yang perlu diperbaiki (tanpa nilai), tulis feedback, lalu **Selesai**. Hasilnya langsung masuk tabel koordinator.
+- **Mahasiswa yang diuji** tidak perlu membuka aplikasi. Cukup masuk stase setiap bel berbunyi.
+- Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
 
 ## Fitur tampilan
-- Responsif: HP (1 kolom, tab Checklist/Skenario), tablet, laptop (2 kolom, panel kiri menempel).
+- Responsif: HP (1 kolom), tablet, laptop (daftar nama di kiri, lembar feedback di kanan).
 - Mode gelap otomatis mengikuti pengaturan perangkat. Tanpa emoji.
-- Penguji: item aktif disorot, tombol "Berikut" lompat ke item yang belum dinilai, nilai dan progres menempel di bawah. Di laptop: tombol 0/1/2 menilai item aktif, panah atas/bawah pindah item.
-- Pasien simulasi: kolom cari pertanyaan di naskah (mis. ketik "obat").
-- Koordinator: QR dan link undangan (`#/sesi/KODE`), kontrol timer/acak per stase, rekap + CSV.
-- Randomizer: tombol Spasi untuk acak paket di laptop; cari skenario di bank soal.
-- Bisa dipasang ke layar utama (PWA) dan tetap terbuka saat offline setelah sekali dibuka.
+- Naskah pasien bisa dicari (mis. ketik "obat").
+- Bisa dipasang ke layar utama (PWA).
 
 ## Menyambungkan HP (Supabase Realtime, gratis)
 Tanpa langkah ini app jalan di **mode tes**: sinkron hanya antar tab di satu perangkat.
@@ -30,8 +29,8 @@ Tanpa langkah ini app jalan di **mode tes**: sinkron hanya antar tab di satu per
    SUPABASE_URL: 'https://xxxx.supabase.co',
    SUPABASE_ANON_KEY: 'eyJ...',
    ```
-Tidak perlu bikin tabel. App hanya memakai kanal *broadcast* Realtime. Nilai tersimpan di HP-HP peserta
-(localStorage) dan ikut tersalin ke HP yang baru masuk sesi; unduh CSV dari HP koordinator setelah latihan.
+Tidak perlu bikin tabel. App hanya memakai kanal *broadcast* Realtime. Feedback tersimpan di HP-HP dalam room
+(localStorage) dan ikut tersalin ke HP yang baru masuk; salin atau unduh CSV dari HP koordinator setelah selesai.
 
 ## Deploy
 Folder ini bisa langsung di-upload ke Vercel (New Project → import repo / drag folder), Netlify, atau GitHub Pages.

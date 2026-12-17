@@ -4,5 +4,6 @@
 window.OSCE_CONFIG = {
   SUPABASE_URL: '',       // contoh: 'https://abcdefgh.supabase.co'
   SUPABASE_ANON_KEY: '',  // "anon public" key (aman ditaruh di web)
-  DURASI_MENIT: 10,       // durasi default per stase, bisa diubah koordinator
+  // Daftar nama SGD, otomatis dipakai di setiap room baru (koordinator masih bisa mengubah per room).
+  SGD: [],
 };

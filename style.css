@@ -193,7 +193,7 @@ details.card[open] > summary { margin-bottom: 10px; }
 @media (min-width: 900px) and (orientation: landscape) { .kandidat-wrap { grid-template-columns: 1fr 1fr; align-items: stretch; } }
 
 /* ---------- tambahan ---------- */
-button.action { border: 1px solid var(--bd); }
+button.action { border: 1px solid var(--bd); text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; }
 .cl.edit .cl-i:not(.na) { cursor: pointer; }
 .cl-i.cur { box-shadow: inset 3px 0 0 var(--warn); }
 .side .card.accent .soal-teks { font-size: 16px; }
@@ -212,3 +212,37 @@ button.action { border: 1px solid var(--bd); }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; }
 .modal .card { width: min(420px, 100%); }
 .modal p { font-size: 16px; margin: 0 0 16px; }
+
+/* ---------- alur room (penguji & koordinator) ---------- */
+.masuk { max-width: 720px; }
+.hide-desktop { }
+@media (max-width: 999px) { .hide-mobile { display: none !important; } }
+@media (min-width: 1000px) { .hide-desktop { display: none !important; } }
+@media (min-width: 1000px) { .tabs.tabs-all { display: flex; } }
+.cl.fb .cl-i[data-flag] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cl.fb .cl-i[data-flag]:hover { background: var(--soft); }
+.cl.fb .cl-i[data-flag]:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.cl.fb .cl-i { grid-template-columns: 26px 1fr auto; }
+.cl.fb .cl-i.flag { background: var(--bad-bg); }
+.flag-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--bd); color: var(--mut); white-space: nowrap; min-width: 52px; justify-content: center; }
+.cl-i.flag .flag-btn { border-color: var(--bad); color: var(--bad); background: var(--card); }
+.flag-btn svg.i { width: 14px; height: 14px; vertical-align: 0; }
+@media (max-width: 560px) { .cl.fb .cl-i { grid-template-columns: 24px 1fr auto; } }
+.list.nama a { padding: 11px 8px; border-radius: 10px; margin: 0 -8px; }
+.list.nama a.aktif { background: var(--soft); font-weight: 600; }
+.list.nama .st { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bd); display: grid; place-items: center; flex: none; }
+.list.nama .st.diuji { border-color: var(--warn); border-style: dashed; }
+.list.nama .st.selesai { background: var(--ok); border-color: var(--ok); color: #fff; }
+.list.nama .st svg.i { width: 13px; height: 13px; stroke-width: 3; vertical-align: 0; }
+.matrix td:first-child { font-weight: 600; }
+.matrix th:not(:first-child) { text-align: center; }
+.cell { min-width: 44px; min-height: 36px; border-radius: 9px; border: 1px solid var(--bd); background: var(--card); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cell.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.cell.jalan { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.cell svg.i { width: 15px; height: 15px; stroke-width: 3; vertical-align: 0; }
+.modal .card { max-height: calc(100vh - 32px); overflow: auto; }
+.modal.layar { background: var(--bg); }
+.modal.layar .card { width: min(900px, 100%); border: 0; box-shadow: none; background: transparent; }
+.modal.layar .soal-teks.xl { font-size: clamp(22px, 4vw, 36px); line-height: 1.45; margin: 12px 0 24px; }
+.dock .meta { line-height: 1.4; }
+.card ul.list { padding-left: 0; margin: 0; }
