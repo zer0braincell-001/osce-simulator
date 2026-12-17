@@ -122,13 +122,13 @@
   }
 
   // ---------- audio OSCE: diputar koordinator, waktu dibagikan ke semua penguji ----------
-  // Titik bunyi diukur dari OSCE.mp3 (84 menit): pembukaan ~13 dtk, lalu 12 putaran.
-  // MULAI = bunyi tanda mulai tiap putaran, BEL = bel akhir putaran, PERINGATAN = bunyi pendek ~66 dtk sebelum bel.
-  // Di antara BEL dan MULAI berikutnya = waktu pindah stase. Bel ke-12 (84:00) = selesai.
-  const AU_SRC = 'audio/osce.mp3', AU_DUR = 5044;
-  const BEL = Array.from({ length: 12 }, (_, i) => (i === 0 ? 422.15 : 420 * (i + 1) + 0.2));
-  const MULAI = Array.from({ length: 12 }, (_, i) => (i === 0 ? 13.52 : i === 1 ? 431.52 : 420 * i + 6.02));
-  const PERINGATAN = Array.from({ length: 12 }, (_, i) => (i === 0 ? 356 : 420 * (i + 1) - 68));
+  // Titik bunyi diukur dari audio/osce.mp3 (sudah diedit, 85 menit): pembukaan ~13 dtk, lalu 12 putaran.
+  // Tiap putaran pas 7 menit dari tanda mulai (MULAI) sampai bel (BEL). PERINGATAN = bunyi pendek ~66 dtk sebelum bel.
+  // Di antara BEL dan MULAI berikutnya = waktu pindah stase (~9 dtk). Bel ke-12 (85:21) = selesai.
+  const AU_SRC = 'audio/osce.mp3?v=2', AU_DUR = 5125;
+  const MULAI = [13.52, 442.89, 868.71, 1294.53, 1720.35, 2146.17, 2571.99, 2997.81, 3423.63, 3849.45, 4275.27, 4701.09];
+  const BEL = MULAI.map((m) => m + 420);
+  const PERINGATAN = [367.37, 794.69, 1220.51, 1646.33, 2072.15, 2497.97, 2923.79, 3349.61, 3775.43, 4201.25, 4627.07, 5052.89];
   const auState = () => Sync.get('au') || { st: 'idle' };
   function auPos(a) { a = a || auState(); if (a.st === 'run') return (Date.now() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
   // fase: buka (pembukaan), uji (putaran berjalan), pindah (antara bel dan tanda mulai), selesai
@@ -191,7 +191,7 @@
   function auIkuti() { const a = auState(); if (player && !player.paused && (a.st === 'pause' || a.st === 'idle')) player.pause(); }
   function kartuAudio() {
     const a = auState(), main = player && !player.paused;
-    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">84 menit</span></div>
+    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">85 menit</span></div>
       <div class="au-big" data-au="big">--:--</div><div class="au-sub" data-au="sub"></div>
       <div class="slots">${BEL.map(() => '<i></i>').join('')}</div>
       <div class="row" style="justify-content:center;margin-top:12px">
