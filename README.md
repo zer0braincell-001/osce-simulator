@@ -14,11 +14,12 @@ Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per
 - Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
 
 ## Audio OSCE
-- `audio/osce.mp3` (89 menit, diedit dari OSCE.mp3 lalu dikompres jadi 5,7 MB). Urutannya:
+- `audio/osce.m4a` (88 menit, diedit dari OSCE.mp3, AAC 1,5 MB). Urutannya:
   pembukaan sekitar 14 detik, lalu tiap putaran: suara "silakan masuk, silakan membaca soal" + 5 detik baca soal,
-  putaran 7 menit penuh sampai bel, bel berbunyi, suara pindah stase, lalu 10 detik pindah (dihitung 3,5 detik setelah suara pindah stase), lalu putaran berikutnya.
-  Bunyi peringatan sekitar 66 detik sebelum bel. Bel ke-12 (menit 88:35) = selesai.
+  putaran 7 menit penuh sampai bel, bel berbunyi, suara pindah stase + 10 detik pindah, lalu putaran berikutnya.
+  Bunyi peringatan sekitar 66 detik sebelum bel. Bel ke-12 (menit 87:56) = selesai.
   Hening ditambahkan di tengah putaran dan sesudah suara pindah stase supaya durasinya pas.
+  Dipakai m4a, bukan mp3: di MP3 VBR, lompat posisi (seek) di browser bisa meleset 4 sampai 6 detik dari suara aslinya.
 - Koordinator menekan **Mulai audio**; audio berbunyi dari HP/laptop koordinator (sambungkan ke speaker, layar dibiarkan menyala).
 - Semua penguji melihat sisa waktu sampai bel berikutnya di pojok atas (mis. "P3 · 04:12"). Jeda/ulang/lompat ke bel
   tertentu ikut tersinkron.

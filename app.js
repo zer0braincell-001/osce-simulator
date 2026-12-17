@@ -122,16 +122,16 @@
   }
 
   // ---------- audio OSCE: diputar koordinator, waktu dibagikan ke semua penguji ----------
-  // Titik bunyi diukur dari audio/osce.mp3 (sudah diedit, 89 menit). Urutan tiap putaran:
+  // Titik bunyi diukur dari audio/osce.m4a (diedit dari OSCE.mp3, 88 menit). Urutan tiap putaran:
   // MASUK = suara "silakan masuk, silakan membaca soal" -> 5 dtk -> MULAI = putaran 7 menit dimulai -> BEL.
-  // Setelah bel: suara pindah stase, PINDAH = 3,5 dtk sesudahnya -> 10 dtk -> MASUK putaran berikutnya. PERINGATAN = bunyi pendek sebelum bel.
-  // Bel ke-12 (88:35) = selesai.
-  const AU_SRC = 'audio/osce.mp3?v=5', AU_DUR = 5319;
-  const MASUK = [13.84, 457.13, 900.37, 1343.61, 1786.85, 2230.09, 2673.33, 3116.57, 3559.81, 4003.05, 4446.29, 4889.53];
+  // Setelah bel: PINDAH = suara pindah stase -> 10 dtk -> MASUK putaran berikutnya. Bel ke-12 (87:56) = selesai.
+  // Format m4a (AAC) dipakai karena lompat posisi di MP3 VBR meleset beberapa detik di browser.
+  const AU_SRC = 'audio/osce.m4a?v=1', AU_DUR = 5280;
+  const MASUK = [13.84, 453.63, 893.37, 1333.11, 1772.85, 2212.59, 2652.33, 3092.07, 3531.81, 3971.55, 4411.29, 4851.03];
   const MULAI = MASUK.map((m) => m + 5);
   const BEL = MULAI.map((m) => m + 420);
-  const PINDAH = [447.13, 890.37, 1333.61, 1776.85, 2220.09, 2663.33, 3106.57, 3549.81, 3993.05, 4436.29, 4879.53];
-  const PERINGATAN = [372.73, 815.97, 1257.21, 1700.45, 2143.69, 2586.93, 3030.17, 3473.41, 3916.65, 4359.89, 4803.13, 5246.37];
+  const PINDAH = [443.63, 883.37, 1323.11, 1762.85, 2202.59, 2642.33, 3082.07, 3521.81, 3961.55, 4401.29, 4841.03];
+  const PERINGATAN = [372.73, 812.47, 1250.21, 1689.95, 2129.69, 2569.43, 3009.17, 3448.91, 3888.65, 4328.39, 4768.13, 5207.87];
   const auState = () => Sync.get('au') || { st: 'idle' };
   function auPos(a) { a = a || auState(); if (a.st === 'run') return (Date.now() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
   // fase: buka (pembukaan), masuk (5 dtk baca soal), uji (putaran 7 menit), bel (bel berbunyi), pindah (10 dtk), selesai
@@ -142,7 +142,7 @@
     const k = BEL.findIndex((b) => t < b);
     if (t >= MASUK[k] && t < MULAI[k]) return { fase: 'masuk', t, putaran: k + 1, sisa: MULAI[k] - t, mulai };
     if (t >= MULAI[k]) return { fase: 'uji', t, putaran: k + 1, sisa: BEL[k] - t, mepet: t >= PERINGATAN[k], mulai };
-    if (t < PINDAH[k - 1]) return { fase: 'bel', t, putaran: k + 1, sisa: 0, mulai };
+    if (t < PINDAH[k - 1]) return { fase: 'bel', t, putaran: k + 1, sisa: PINDAH[k - 1] - t, mulai };
     return { fase: 'pindah', t, putaran: k + 1, sisa: MASUK[k] - t, mulai };
   }
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
@@ -157,14 +157,14 @@
     const pill = selesai ? 'Selesai'
       : inf.fase === 'buka' ? `Pembukaan · ${mmss(inf.sisa)}`
       : inf.fase === 'masuk' ? `Baca soal P${P} · ${mmss(inf.sisa)}`
-      : inf.fase === 'bel' ? `Bel P${P - 1}`
+      : inf.fase === 'bel' ? `Bel · ${mmss(inf.sisa)}`
       : inf.fase === 'pindah' ? `Pindah ke P${P} · ${mmss(inf.sisa)}`
       : `P${P} · ${mmss(inf.sisa)}`;
     const sub = selesai ? 'Semua putaran selesai'
       : !inf.mulai ? 'Belum dimulai · pembukaan, lalu 12 putaran'
       : inf.fase === 'buka' ? `Pembukaan · lalu silakan masuk${jeda}`
       : inf.fase === 'masuk' ? `Silakan masuk, baca soal · putaran ${P} mulai sebentar lagi${jeda}`
-      : inf.fase === 'bel' ? `Bel · putaran ${P - 1} selesai${jeda}`
+      : inf.fase === 'bel' ? `Bel · putaran ${P - 1} selesai, tunggu aba-aba pindah${jeda}`
       : inf.fase === 'pindah' ? `Pindah stase · lalu masuk putaran ${P}${jeda}`
       : `Putaran ${P} dari 12 · ${a.st === 'pause' ? 'dijeda' : inf.mepet ? 'sebentar lagi bel' : 'sisa waktu sampai bel'}`;
     $$('[data-au]').forEach((el) => {
@@ -204,7 +204,7 @@
   function auIkuti() { const a = auState(); if (player && !player.paused && (a.st === 'pause' || a.st === 'idle')) player.pause(); }
   function kartuAudio() {
     const a = auState(), main = player && !player.paused;
-    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">89 menit</span></div>
+    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">88 menit</span></div>
       <div class="au-big" data-au="big">--:--</div><div class="au-sub" data-au="sub"></div>
       <div class="slots">${BEL.map(() => '<i></i>').join('')}</div>
       <div class="row" style="justify-content:center;margin-top:12px">
