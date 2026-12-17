@@ -13,6 +13,11 @@ Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per
 - **Mahasiswa yang diuji** tidak perlu membuka aplikasi. Cukup masuk stase setiap bel berbunyi.
 - Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
 
+## Room
+- Room tidak disimpan di server. Isinya tersimpan di browser tiap HP dan disalin antar HP lewat Supabase, jadi masuk lagi
+  dengan kode yang sama akan memunculkan data lama. Untuk sesi baru: tekan **Buat room** (kode baru) atau tombol
+  **Kosongkan** di tabel koordinator (hapus semua feedback di semua HP yang online; daftar SGD tetap). Download CSV dulu.
+
 ## Audio OSCE
 - `audio/osce.m4a` (88 menit, diedit dari OSCE.mp3, AAC 1,5 MB). Urutannya:
   pembukaan sekitar 14 detik, lalu tiap putaran: suara "silakan masuk, silakan membaca soal" + 5 detik baca soal,

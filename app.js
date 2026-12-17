@@ -475,7 +475,7 @@
         </aside>
         <section class="stack">
           <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Tabel feedback · ${selesai} selesai${list.length - selesai ? `, ${list.length - selesai} draf` : ''}</div>
-            <div class="row"><button class="btn sm" id="salinSemua" ${list.length ? '' : 'disabled'}>${I('copy')}Salin semua</button><button class="btn sm" id="csv" ${list.length ? '' : 'disabled'}>${I('down')}CSV</button></div></div>
+            <div class="row"><button class="btn sm" id="salinSemua" ${list.length ? '' : 'disabled'}>${I('copy')}Salin semua</button><button class="btn sm" id="csv" ${list.length ? '' : 'disabled'}>${I('down')}CSV</button><button class="btn sm ghost" id="kosongkan" ${list.length ? '' : 'disabled'}>${I('reset')}Kosongkan</button></div></div>
             ${names.length ? `<div class="scroll"><table class="tbl matrix"><tr><th>Nama</th>${STASE.map((s) => `<th title="${esc(s.nama)}"><span class="dot" style="background:${s.warna};margin-right:4px"></span>${s.kode}</th>`).join('')}</tr>
               ${names.map((n) => `<tr><td>${esc(n)}</td>${STASE.map((s) => { const f = fbOf(s.id, n); if (!f) return '<td class="n"></td>';
                 return `<td class="n"><button class="cell ${f.selesai ? 'ok' : 'jalan'}" data-lihat="${s.id}" data-nama="${esc(n)}" aria-label="Feedback ${esc(n)} ${s.kode}">${f.selesai ? I('check') : '...'}</button></td>`; }).join('')}</tr>`).join('')}</table></div>
@@ -491,6 +491,13 @@
       const rows = [['nama', 'stase', 'status', 'feedback', 'penguji', 'waktu']].concat(semuaFb().map(({ n, s, f }) => [n, s.kode + ' ' + s.nama, f.selesai ? 'selesai' : 'draf', f.note || '', f.penguji || '', new Date(f.t).toLocaleString('id-ID')]));
       const csv = rows.map((r) => r.map((x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = `feedback-osce-${code}.csv`; a.click();
+    };
+    // reset untuk sesi berikutnya: semua feedback ditimpa kosong di semua HP (daftar SGD tetap)
+    $('#kosongkan').onclick = async () => {
+      if (!(await tanya('Hapus semua feedback di room ini, di semua HP? Download CSV dulu kalau masih perlu. Daftar SGD tetap disimpan.', 'Hapus semua'))) return;
+      const kosong = { au: { st: 'idle' } }; Sync.keys('fb:').forEach((k) => (kosong[k] = null));
+      if (player) { player.pause(); player.currentTime = 0; }
+      Sync.setMany(kosong); toast('Room dikosongkan');
     };
   }
 
