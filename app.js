@@ -201,6 +201,7 @@
     });
     $$('.slots i').forEach((el, i) => { el.className = selesai || i < inf.putaran - 1 ? 'lewat' : i === inf.putaran - 1 && inf.mulai && inf.fase === 'uji' ? 'kini' : ''; });
     ikutiAu();
+    $$('[data-sinkron-info]').forEach((el) => (el.textContent = infoSinkron()));
   }
   setInterval(tickAu, 250);
   // ---------- suara: tiap perangkat yang menyalakan suara memutar audionya sendiri, mengikuti au ----------
@@ -211,20 +212,33 @@
     player.addEventListener('ended', () => { if (sayaHost()) Sync.set('au', { st: 'done', host: auState().host }); });
     return player;
   }
+  // geser manual per perangkat (detik, + = suara dimajukan), disimpan di HP ini
+  let geser = +(localStorage.getItem('osce-geser') || 0) || 0, latensi = 0;
+  function ukurLatensi() {
+    try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C();
+      setTimeout(() => { latensi = Math.min(0.5, Math.max(0, c.outputLatency || c.baseLatency || 0)); c.close(); }, 300); } catch (e) {}
+  }
   function ikutiAu() {
     if (!suaraOn || !player || nyetel || player.seeking) return;
     const a = auState(), p = player;
     if (a.st !== 'run') { if (!p.paused) p.pause(); p.playbackRate = 1; return; }
-    const mau = auPos(a);
+    // posisi yang harus terdengar sekarang, ditambah jeda keluaran speaker dan geser manual
+    const mau = auPos(a) + latensi + geser;
     if (mau < 0 || mau >= AU_DUR - 0.3) { if (!p.paused) p.pause(); return; }
-    if (p.paused) { nyetel = true; p.currentTime = mau + 0.15; p.play().catch(() => { suaraOn = false; segarkanSuara(); toast('Ketuk Bunyikan sekali lagi'); }).finally(() => { nyetel = false; }); return; }
-    const d = p.currentTime - mau;
-    if (Math.abs(d) > 0.6) { p.currentTime = mau + 0.1; p.playbackRate = 1; }
-    else if (Math.abs(d) > 0.04) p.playbackRate = d > 0 ? 0.95 : 1.05; // geser halus tanpa loncat
+    if (p.paused) {
+      nyetel = true;
+      p.currentTime = Math.max(0, mau + 0.25);
+      p.play().catch(() => { suaraOn = false; segarkanSuara(); toast('Ketuk Bunyikan sekali lagi'); }).finally(() => { nyetel = false; });
+      return;
+    }
+    const d = p.currentTime - mau; selisihTerakhir = d;
+    if (Math.abs(d) > 0.3) { p.currentTime = mau + 0.05; p.playbackRate = 1; }
+    else if (Math.abs(d) > 0.02) p.playbackRate = Math.min(1.12, Math.max(0.88, 1 - d * 0.6)); // kejar halus tanpa loncat
     else p.playbackRate = 1;
   }
+  let selisihTerakhir = 0;
   async function nyalakanSuara() {
-    const p = getPlayer(); suaraOn = true;
+    const p = getPlayer(); suaraOn = true; ukurLatensi();
     // dipanggil dari ketukan: sekaligus membuka izin putar audio di HP (iOS/Android)
     if (auState().st !== 'run') { try { p.muted = true; await p.play(); p.pause(); } catch (e) {} p.muted = false; }
     keepAwake(); ikutiAu(); segarkanSuara();
@@ -235,14 +249,30 @@
     $$('[data-suara-btn]').forEach((b) => (b.outerHTML = suaraBtn()));
     $$('[data-suara-teks]').forEach((el) => (el.innerHTML = suaraKartuIsi()));
   }
+  const fmtDtk = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace('.', ',') + ' dtk';
+  function infoSinkron() {
+    const a = auState();
+    if (!a.host) return 'Menunggu koordinator menekan Mulai audio';
+    if (sayaHost(a)) return 'HP ini yang jadi acuan waktu';
+    if (!sampel.length) return 'Menyamakan jam dengan koordinator...';
+    const best = sampel.reduce((m, x) => (x.rtt < m.rtt ? x : m));
+    return `Jam disamakan dengan koordinator (akurasi ±${Math.round(best.rtt / 2)} ms)`;
+  }
   const suaraKartuIsi = () => suaraOn
-    ? `<div class="row" style="justify-content:space-between"><span>${I('vol')} Suara OSCE menyala di HP ini</span><button class="btn ghost" data-suara-mati>Matikan</button></div>`
+    ? `<div class="row" style="justify-content:space-between"><span>${I('vol')} Suara OSCE menyala di HP ini</span><button class="btn ghost" data-suara-mati>Matikan</button></div>
+       <div class="row" style="margin-top:10px;gap:6px;align-items:center"><span class="muted small" style="flex:1">Kalau suara HP ini masih telat atau lebih cepat dari HP lain, geser:</span>
+         <button class="btn ghost" data-geser="-0.1" aria-label="Mundurkan 0,1 detik">−0,1</button><b class="small" data-geser-teks style="min-width:64px;text-align:center">${fmtDtk(geser)}</b><button class="btn ghost" data-geser="0.1" aria-label="Majukan 0,1 detik">+0,1</button></div>
+       <div class="muted small" data-sinkron-info style="margin-top:6px">${infoSinkron()}</div>`
     : `<div class="row" style="justify-content:space-between"><span class="muted">Audio OSCE bisa ikut berbunyi dari HP ini, sinkron dengan koordinator.</span><button class="btn pri" data-suara-nyala>${I('vol')}Bunyikan</button></div>`;
   const kartuSuara = () => `<div class="card" data-suara-teks>${suaraKartuIsi()}</div>`;
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-suara-btn]')) suaraOn ? matikanSuara() : nyalakanSuara();
     else if (e.target.closest('[data-suara-nyala]')) nyalakanSuara();
     else if (e.target.closest('[data-suara-mati]')) matikanSuara();
+    else if (e.target.closest('[data-geser]')) {
+      geser = Math.round((geser + +e.target.closest('[data-geser]').dataset.geser) * 10) / 10; geser = Math.max(-2, Math.min(2, geser));
+      localStorage.setItem('osce-geser', geser); $$('[data-geser-teks]').forEach((el) => (el.textContent = fmtDtk(geser))); ikutiAu();
+    }
   });
   function setAu(v) { Sync.set('au', v); setTimeout(ikutiAu, 0); }
   async function auMulai() {
@@ -433,6 +463,7 @@
       <div class="split">
         <aside class="side stack">
           ${kartuAudio()}
+          ${kartuSuara()}
           <div class="card"><div class="lbl">Undang penguji</div>
             <div class="row" style="align-items:flex-start;gap:14px">${qr ? `<div class="qr">${qr}</div>` : ''}
               <div style="flex:1;min-width:150px"><div class="muted small">Kode room</div><div class="big" style="letter-spacing:.14em">${esc(code)}</div>

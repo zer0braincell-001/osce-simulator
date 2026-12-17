@@ -23,7 +23,8 @@ Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per
 - Koordinator menekan **Mulai audio**; audio berbunyi dari HP/laptop koordinator (sambungkan ke speaker, layar dibiarkan menyala).
 - Penguji bisa menekan **Bunyikan** (atau ikon speaker di pojok atas) supaya audio juga berbunyi dari HP-nya. Semua HP mengikuti
   posisi audio koordinator: jam tiap HP disamakan dulu dengan jam koordinator (pesan bolak-balik seperti NTP), lalu tiap player
-  digeser halus (kecepatan 0,95 sampai 1,05) atau dilompatkan kalau selisihnya lebih dari 0,6 detik. Jeda, ulang, dan lompat ikut ke semua HP.
+  digeser halus (kecepatan 0,88 sampai 1,12) atau dilompatkan kalau selisihnya lebih dari 0,3 detik. Jeda keluaran
+  speaker dihitung otomatis kalau browser melaporkannya, dan tiap HP punya tombol geser ±0,1 detik untuk menyetel manual. Jeda, ulang, dan lompat ikut ke semua HP.
 - Semua penguji melihat sisa waktu sampai bel berikutnya di pojok atas (mis. "P3 · 04:12"). Jeda/ulang/lompat ke bel
   tertentu ikut tersinkron.
 

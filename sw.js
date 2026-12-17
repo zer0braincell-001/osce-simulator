@@ -1,5 +1,5 @@
 // Network-first: selalu ambil versi terbaru bila online, pakai cache bila offline.
-const CACHE = 'osce-v9';
+const CACHE = 'osce-v10';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
