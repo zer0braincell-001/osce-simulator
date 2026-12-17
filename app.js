@@ -122,23 +122,28 @@
   }
 
   // ---------- audio OSCE: diputar koordinator, waktu dibagikan ke semua penguji ----------
-  // Titik bunyi diukur dari audio/osce.mp3 (sudah diedit, 85 menit): pembukaan ~13 dtk, lalu 12 putaran.
-  // Tiap putaran pas 7 menit dari tanda mulai (MULAI) sampai bel (BEL). PERINGATAN = bunyi pendek ~66 dtk sebelum bel.
-  // Di antara BEL dan MULAI berikutnya = waktu pindah stase (~9 dtk). Bel ke-12 (85:21) = selesai.
-  const AU_SRC = 'audio/osce.mp3?v=2', AU_DUR = 5125;
-  const MULAI = [13.52, 442.89, 868.71, 1294.53, 1720.35, 2146.17, 2571.99, 2997.81, 3423.63, 3849.45, 4275.27, 4701.09];
+  // Titik bunyi diukur dari audio/osce.mp3 (sudah diedit, 88 menit). Urutan tiap putaran:
+  // MASUK = suara "silakan masuk, silakan membaca soal" -> 5 dtk -> MULAI = putaran 7 menit dimulai -> BEL.
+  // Setelah bel: PINDAH = suara pindah stase -> 10 dtk -> MASUK putaran berikutnya. PERINGATAN = bunyi pendek sebelum bel.
+  // Bel ke-12 (87:56) = selesai.
+  const AU_SRC = 'audio/osce.mp3?v=3', AU_DUR = 5280;
+  const MASUK = [13.84, 453.63, 893.37, 1333.11, 1772.85, 2212.59, 2652.33, 3092.07, 3531.81, 3971.55, 4411.29, 4851.03];
+  const MULAI = MASUK.map((m) => m + 5);
   const BEL = MULAI.map((m) => m + 420);
-  const PERINGATAN = [367.37, 794.69, 1220.51, 1646.33, 2072.15, 2497.97, 2923.79, 3349.61, 3775.43, 4201.25, 4627.07, 5052.89];
+  const PINDAH = [443.63, 883.37, 1323.11, 1762.85, 2202.59, 2642.33, 3082.07, 3521.81, 3961.55, 4401.29, 4841.03];
+  const PERINGATAN = [372.73, 812.47, 1250.21, 1689.95, 2129.69, 2569.43, 3009.17, 3448.91, 3888.65, 4328.39, 4768.13, 5207.87];
   const auState = () => Sync.get('au') || { st: 'idle' };
   function auPos(a) { a = a || auState(); if (a.st === 'run') return (Date.now() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
-  // fase: buka (pembukaan), uji (putaran berjalan), pindah (antara bel dan tanda mulai), selesai
+  // fase: buka (pembukaan), masuk (5 dtk baca soal), uji (putaran 7 menit), bel (bel berbunyi), pindah (10 dtk), selesai
   function auInfo(a) {
     a = a || auState(); const t = auPos(a), mulai = a.st !== 'idle';
     if (a.st === 'done' || t >= BEL[11]) return { fase: 'selesai', t, putaran: 12, mulai };
-    if (t < MULAI[0]) return { fase: 'buka', t, putaran: 1, sisa: MULAI[0] - t, mulai };
+    if (t < MASUK[0]) return { fase: 'buka', t, putaran: 1, sisa: MASUK[0] - t, mulai };
     const k = BEL.findIndex((b) => t < b);
-    if (t < MULAI[k]) return { fase: 'pindah', t, putaran: k + 1, sisa: MULAI[k] - t, mulai };
-    return { fase: 'uji', t, putaran: k + 1, sisa: BEL[k] - t, mepet: t >= PERINGATAN[k], mulai };
+    if (t >= MASUK[k] && t < MULAI[k]) return { fase: 'masuk', t, putaran: k + 1, sisa: MULAI[k] - t, mulai };
+    if (t >= MULAI[k]) return { fase: 'uji', t, putaran: k + 1, sisa: BEL[k] - t, mepet: t >= PERINGATAN[k], mulai };
+    if (t < PINDAH[k - 1]) return { fase: 'bel', t, putaran: k + 1, sisa: 0, mulai };
+    return { fase: 'pindah', t, putaran: k + 1, sisa: MASUK[k] - t, mulai };
   }
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   function auPill() {
@@ -148,18 +153,26 @@
   function tickAu() {
     const a = auState(), inf = auInfo(a);
     const selesai = inf.fase === 'selesai', jeda = a.st === 'pause' ? ' (jeda)' : '';
-    const pill = selesai ? 'Selesai' : inf.fase === 'buka' ? `Pembukaan · ${mmss(inf.sisa)}` : inf.fase === 'pindah' ? `Pindah ke P${inf.putaran} · ${mmss(inf.sisa)}` : `P${inf.putaran} · ${mmss(inf.sisa)}`;
+    const P = inf.putaran;
+    const pill = selesai ? 'Selesai'
+      : inf.fase === 'buka' ? `Pembukaan · ${mmss(inf.sisa)}`
+      : inf.fase === 'masuk' ? `Baca soal P${P} · ${mmss(inf.sisa)}`
+      : inf.fase === 'bel' ? `Bel P${P - 1}`
+      : inf.fase === 'pindah' ? `Pindah ke P${P} · ${mmss(inf.sisa)}`
+      : `P${P} · ${mmss(inf.sisa)}`;
     const sub = selesai ? 'Semua putaran selesai'
       : !inf.mulai ? 'Belum dimulai · pembukaan, lalu 12 putaran'
-      : inf.fase === 'buka' ? `Pembukaan · putaran 1 mulai sebentar lagi${jeda}`
-      : inf.fase === 'pindah' ? `Pindah stase · putaran ${inf.putaran} mulai sebentar lagi${jeda}`
-      : `Putaran ${inf.putaran} dari 12 · ${a.st === 'pause' ? 'dijeda' : inf.mepet ? 'sebentar lagi bel' : 'sisa waktu sampai bel'}`;
+      : inf.fase === 'buka' ? `Pembukaan · lalu silakan masuk${jeda}`
+      : inf.fase === 'masuk' ? `Silakan masuk, baca soal · putaran ${P} mulai sebentar lagi${jeda}`
+      : inf.fase === 'bel' ? `Bel · putaran ${P - 1} selesai${jeda}`
+      : inf.fase === 'pindah' ? `Pindah stase · lalu masuk putaran ${P}${jeda}`
+      : `Putaran ${P} dari 12 · ${a.st === 'pause' ? 'dijeda' : inf.mepet ? 'sebentar lagi bel' : 'sisa waktu sampai bel'}`;
     $$('[data-au]').forEach((el) => {
       if (el.dataset.au === 'pill') { const t = $('[data-au-teks]', el); if (t) t.textContent = pill + jeda; }
-      if (el.dataset.au === 'big') el.textContent = selesai ? 'Selesai' : !inf.mulai ? mmss(BEL[0] - MULAI[0]) : mmss(inf.sisa);
+      if (el.dataset.au === 'big') el.textContent = selesai ? 'Selesai' : !inf.mulai ? mmss(420) : mmss(inf.sisa);
       if (el.dataset.au === 'sub') el.textContent = sub;
       el.classList.toggle('mepet', inf.fase === 'uji' && inf.mulai && !!inf.mepet);
-      el.classList.toggle('pindah', inf.fase === 'pindah' || inf.fase === 'buka');
+      el.classList.toggle('pindah', inf.fase !== 'uji' && !selesai);
       el.classList.toggle('selesai', selesai);
     });
     $$('.slots i').forEach((el, i) => { el.className = selesai || i < inf.putaran - 1 ? 'lewat' : i === inf.putaran - 1 && inf.mulai && inf.fase === 'uji' ? 'kini' : ''; });
@@ -191,7 +204,7 @@
   function auIkuti() { const a = auState(); if (player && !player.paused && (a.st === 'pause' || a.st === 'idle')) player.pause(); }
   function kartuAudio() {
     const a = auState(), main = player && !player.paused;
-    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">85 menit</span></div>
+    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">88 menit</span></div>
       <div class="au-big" data-au="big">--:--</div><div class="au-sub" data-au="sub"></div>
       <div class="slots">${BEL.map(() => '<i></i>').join('')}</div>
       <div class="row" style="justify-content:center;margin-top:12px">
