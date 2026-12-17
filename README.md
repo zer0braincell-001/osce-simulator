@@ -7,17 +7,15 @@ Web app statis (tanpa build) untuk latihan OSCE 6 stase: 101 Anamnesis, 102 PPE/
 Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per stase (waktu mengikuti bel).
 - **Koordinator**: buat room (kode 4 huruf), bagikan QR/link, isi daftar SGD, pantau **tabel feedback**
   (nama x stase). Ketuk sel untuk membaca feedback, lalu salin semua atau unduh CSV.
-- **Penguji**: masuk room, pilih Penguji, pilih stase. Saat teman SGD masuk, ketuk namanya:
-  soal diacak dari bank soal (tanpa ulang dalam satu room), bisa diacak ulang, dipilih dari bank, atau ditulis sendiri.
-  Tombol "Tampilkan ke mahasiswa" menampilkan soal layar penuh. Checklist dipakai sebagai panduan:
-  ketuk item yang perlu diperbaiki (tanpa nilai), tulis feedback, lalu **Selesai**. Hasilnya langsung masuk tabel koordinator.
+- **Penguji**: masuk room, pilih Penguji, pilih stase. Saat teman SGD masuk, ketuk namanya, tulis feedback
+  (tanpa nilai, tanpa checklist), lalu **Selesai**. Hasilnya langsung masuk tabel koordinator.
+  Di halaman stase ada tombol ke materi Drive (manual + catatan), diatur di `config.js` bagian `DRIVE`.
 - **Mahasiswa yang diuji** tidak perlu membuka aplikasi. Cukup masuk stase setiap bel berbunyi.
 - Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
 
 ## Fitur tampilan
 - Responsif: HP (1 kolom), tablet, laptop (daftar nama di kiri, lembar feedback di kanan).
 - Mode gelap otomatis mengikuti pengaturan perangkat. Tanpa emoji.
-- Naskah pasien bisa dicari (mis. ketik "obat").
 - Bisa dipasang ke layar utama (PWA).
 
 ## Menyambungkan HP (Supabase Realtime, gratis)
@@ -35,6 +33,9 @@ Tidak perlu bikin tabel. App hanya memakai kanal *broadcast* Realtime. Feedback 
 ## Deploy
 Folder ini bisa langsung di-upload ke Vercel (New Project → import repo / drag folder), Netlify, atau GitHub Pages.
 Tidak ada build step. Buka `index.html` lewat http (bukan file://).
+
+## Bank soal (tidak dipakai di alur saat ini)
+Data skenario dan checklist masih ada di `data-kasus.js` dan `data-stase.js` bila nanti dibutuhkan lagi.
 
 ## Mengubah / menambah soal
 - `data-kasus.js`: kasus anamnesis & integrasi (naskah pasien, key findings, hipotesis, DD, TTV/PF).

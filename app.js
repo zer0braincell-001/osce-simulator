@@ -26,15 +26,7 @@
   const I = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
 
   // ---------- util ----------
-  function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  const newSeed = () => Math.floor(Math.random() * 2 ** 31);
   const stase = (id) => STASE.find((s) => s.id === id);
-  const cache = {};
-  function buildSoal(sid, key, seed) {
-    const ck = sid + '#' + key + '#' + seed;
-    if (!cache[ck]) cache[ck] = Object.assign({ sid, key, seed }, stase(sid).build(key, mulberry32(seed)));
-    return cache[ck];
-  }
   const store = {
     get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -84,87 +76,17 @@
   async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Sync.code()) keepAwake(); });
 
-  // ---------- komponen skenario ----------
-  function blokIdentitas(sc) {
-    if (!sc.idn) return '';
-    const i = sc.idn;
-    return `<div class="card"><div class="lbl">Pasien / probandus</div><div class="big">${esc(i.nama)}</div>
-      <div>${i.jk === 'L' ? 'Laki-laki' : 'Perempuan'}, ${esc(i.usia)} tahun, ${esc(i.pekerjaan)}</div>
-      <div class="muted small">${esc(i.alamat)} · ${esc(i.status)}</div></div>`;
-  }
-  function blokEmosi(sc) {
-    if (!sc.idn || !sc.idn.emosi) return '';
-    const e = sc.idn.emosi;
-    return `<div class="card amber"><div class="lbl">Emosi yang diperankan</div><div class="big">${esc(e.nama)}</div>
-      <p><b>Cara memerankan:</b> ${esc(e.akting)}</p></div>`;
-  }
-  function blokSP(sc) {
-    if (!sc.sp) return '';
-    return `<div class="card"><div class="lbl">Naskah pasien simulasi</div>
-      <p class="muted small">Ucapan pembuka (spontan):</p><p class="say">"${esc(sc.sp.pembuka)}"</p>
-      <p class="muted small">Jawab hanya bila ditanya. Info yang tidak ditanyakan jangan diberikan.</p>
-      <div class="qa-search"><input id="qaCari" type="search" placeholder="Cari pertanyaan (mis. demam, obat, keluarga)" autocomplete="off"></div>
-      <table class="kv" id="qaTbl">${sc.sp.jawaban.map(([q, a]) => `<tr data-qa="${esc((q + ' ' + a).toLowerCase())}"><th>${esc(q)}</th><td>${esc(a)}</td></tr>`).join('')}</table>
-      <p class="muted small" id="qaKosong" hidden>Tidak ada yang cocok. Jawab sesuai kasus atau "tidak tahu, Dok".</p></div>`;
-  }
-  let qaQuery = '';
-  function pasangQa() {
-    const inp = $('#qaCari'); if (!inp) return;
-    const apply = () => {
-      const q = qaQuery.trim().toLowerCase(); let ada = 0;
-      $$('#qaTbl tr').forEach((tr) => { const ok = !q || tr.dataset.qa.includes(q); tr.hidden = !ok; if (ok) ada++; });
-      $('#qaKosong').hidden = ada > 0;
-    };
-    inp.value = qaQuery; inp.oninput = () => { qaQuery = inp.value; apply(); }; apply();
-  }
-  function blokKunci(sc) {
-    let h = '';
-    if (sc.kunci) h += `<div class="card green"><div class="lbl">Key findings yang harus tergali</div><ul>${sc.kunci.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <p><b>Hipotesis awal:</b> ${esc(sc.hipotesis)}</p><p><b>Diagnosis banding:</b> ${sc.dd.map(esc).join('; ')}</p>
-      ${sc.sumber ? `<p class="muted small">Sumber kasus: ${esc(sc.sumber)}</p>` : ''}</div>`;
-    if (sc.ttv) h += `<div class="card"><div class="lbl">Hasil TTV & pemeriksaan (beri bila diminta)</div>
-      <div class="row" style="gap:6px 18px"><span>TD <b>${esc(sc.ttv.td)}</b> mmHg</span><span>Nadi <b>${sc.ttv.n}</b>x/menit</span><span>RR <b>${sc.ttv.rr}</b>x/menit</span><span>Suhu <b>${sc.ttv.s}</b>°C</span></div>
-      <ul>${sc.pf.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-    if (sc.dataPenguji) h += `<div class="card info"><div class="lbl">Data untuk penguji</div><table class="kv">${sc.dataPenguji.map(([a, b]) => `<tr><th>${esc(a)}</th><td><b>${esc(b)}</b></td></tr>`).join('')}</table>
-      ${(sc.kunciTeks || []).map((x) => `<p class="small">${esc(x)}</p>`).join('')}</div>`;
-    const catatan = [].concat(sc.catatanUrutan || [], sc.catatanPenguji ? [sc.catatanPenguji] : []);
-    if (catatan.length) h += `<div class="card amber note">${catatan.map((x) => `<p class="warnline">${esc(x)}</p>`).join('')}</div>`;
-    if (sc.idn && sc.idn.emosi && sc.idn.emosi.harapan && sc.sp) h += `<div class="card"><div class="lbl">Respons yang diharapkan: ${esc(sc.idn.emosi.nama)}</div><p>${esc(sc.idn.emosi.harapan)}</p></div>`;
-    return h;
-  }
-  const naskahLengkap = (sc) => blokIdentitas(sc) + blokEmosi(sc) + blokSP(sc) + blokKunci(sc);
-  // checklist sebagai panduan feedback: ketuk item yang perlu diperbaiki (tanpa angka)
-  function blokChecklistFb(sc, tanda) {
-    let no = 0;
-    return `<div class="cl fb">${sc.items.map((it, i) => {
-      if (it.g) return `<div class="cl-g">${esc(it.g)}</div>`;
-      no++;
-      const on = tanda.includes(i);
-      return `<div class="cl-i ${it.na ? 'na' : ''} ${on ? 'flag' : ''}" ${it.na ? '' : `data-flag="${i}" role="button" tabindex="0" aria-pressed="${on}"`}><div class="cl-n">${no}</div>
-        <div class="cl-t">${esc(it.t)}${it.c ? `<div class="cl-c">${esc(it.c)}</div>` : ''}</div>
-        <div class="fl">${it.na ? '<span class="na-l">N/A</span>' : `<span class="flag-btn">${on ? I('flag') + 'Perbaiki' : 'OK'}</span>`}</div></div>`;
-    }).join('')}</div>`;
-  }
-
   // ---------- state room ----------
   const PERAN = { penguji: 'Penguji', koor: 'Koordinator' };
   const linkRoom = (code) => location.origin + location.pathname + '#/room/' + code;
   const sgd = () => { const c = Sync.get('cfg') || {}; return (c.sgd && c.sgd.length ? c.sgd : CFG.SGD || []).filter(Boolean); };
   const fbKey = (sid, nama) => 'fb:' + sid + ':' + nama;
   const fbOf = (sid, nama) => Sync.get(fbKey(sid, nama)) || null;
-  function soalDari(sid, fb) {
-    if (!fb || !fb.soal || !stase(sid).keys().includes(fb.soal.key)) return null;
-    return buildSoal(sid, fb.soal.key, fb.soal.seed);
-  }
-  const teksSoal = (sc, fb) => (fb && fb.soal && fb.soal.teks) || (sc && sc.soal) || '';
-  // acak tanpa ulang dalam satu room: soal yang sudah dipakai di stase ini tidak keluar lagi sampai habis
-  function acakKey(sid, kecuali) {
-    const all = stase(sid).keys();
-    const dipakai = Sync.keys('fb:' + sid + ':').map((k) => Sync.get(k)).filter((f) => f && f.soal).map((f) => f.soal.key);
-    let pool = all.filter((k) => !dipakai.includes(k) && k !== kecuali);
-    if (!pool.length) pool = all.filter((k) => k !== kecuali);
-    if (!pool.length) pool = all;
-    return pool[Math.floor(Math.random() * pool.length)];
+  // link materi Drive per stase (diatur di config.js)
+  function linkDrive(sid) {
+    const l = ((CFG.DRIVE || {})[sid] || []).filter((x) => x && /^https:\/\//.test(x.url));
+    if (!l.length) return '';
+    return `<div class="card"><div class="lbl">Materi stase (Drive)</div><div class="row">${l.map((x) => `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">${I('link')}${esc(x.judul)}</a>`).join('')}</div></div>`;
   }
   function statusPill() {
     const st = Sync.status(), cls = st === 'online' ? 'on' : /gagal|putus|mati/.test(st) ? 'off' : 'wait';
@@ -246,7 +168,7 @@
     const sudah = names.filter((n) => (fbOf(sid, n) || {}).selesai).length;
     return `<div class="card nama-card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="lbl" style="margin:0">Daftar SGD</div><span class="muted small">${sudah}/${names.length} selesai</span></div>
       <ul class="list nama">${names.map((n) => { const f = fbOf(sid, n); const st = f ? (f.selesai ? 'selesai' : 'diuji') : '';
-        return `<li><a href="#/s/${code}/penguji/${sid}/${encodeURIComponent(n)}" class="${n === aktif ? 'aktif' : ''}"><span class="st ${st}">${st === 'selesai' ? I('check') : ''}</span><span style="flex:1">${esc(n)}</span><span class="muted small">${st === 'selesai' ? jam(f.t) : st === 'diuji' ? 'sedang diuji' : ''}</span></a></li>`; }).join('')}</ul>
+        return `<li><a href="#/s/${code}/penguji/${sid}/${encodeURIComponent(n)}" class="${n === aktif ? 'aktif' : ''}"><span class="st ${st}">${st === 'selesai' ? I('check') : ''}</span><span style="flex:1">${esc(n)}</span><span class="muted small">${st === 'selesai' ? jam(f.t) : st === 'diuji' ? 'draf' : ''}</span></a></li>`; }).join('')}</ul>
       <details style="margin-top:8px"><summary class="muted small" style="cursor:pointer">Tambah nama lain</summary>${tambah}</details></div>`;
   }
   function pasangTambah(code, sid) {
@@ -265,19 +187,12 @@
     const s = stase(sid);
     const head = bar(`${s.kode} ${esc(s.nama)}`, `Room <b>${esc(code)}</b> · Penguji`, nama ? `#/s/${code}/penguji/${sid}` : `#/s/${code}/penguji`, statusPill());
     if (!nama) {
-      app.innerHTML = head + `<div class="split"><aside class="side">${daftarNama(code, sid, null)}</aside>
-        <section class="hide-mobile"><div class="card"><p class="muted">Ketuk nama mahasiswa yang baru masuk ke stase. Soal diacak otomatis dari bank soal, dan bisa kamu ganti atau tulis sendiri.</p></div></section></div>`;
+      app.innerHTML = head + `<div class="split"><aside class="side stack">${daftarNama(code, sid, null)}</aside>
+        <section class="stack">${linkDrive(sid)}<div class="card hide-mobile"><p class="muted" style="margin:0">Ketuk nama mahasiswa yang baru masuk ke stase, lalu tulis feedback.</p></div></section></div>`;
       pasangTambah(code, sid);
       return;
     }
-    let fb = fbOf(sid, nama);
-    if (!fb) { // pertama kali dibuka: beri soal acak, lalu Sync.set memicu gambar ulang
-      Sync.set(fbKey(sid, nama), { soal: { key: acakKey(sid), seed: newSeed() }, tanda: [], note: '', selesai: false, penguji: store.get('osce-nama', ''), t: Date.now() });
-      return;
-    }
-    const sc = soalDari(sid, fb);
-    const tanda = fb.tanda || [];
-    const tab = store.get('osce-tab', 'cl');
+    const fb = fbOf(sid, nama) || {};
     const names = sgd(), idx = names.indexOf(nama);
     const berikut = names.slice(idx + 1).concat(names.slice(0, Math.max(0, idx))).find((n) => n !== nama && !(fbOf(sid, n) || {}).selesai);
     app.innerHTML = head + `
@@ -285,59 +200,22 @@
         <aside class="side stack hide-mobile">${daftarNama(code, sid, nama)}</aside>
         <section class="stack">
           <div class="card accent" style="--c:${s.warna}">
-            <div class="row" style="justify-content:space-between"><div><div class="muted small">Mahasiswa</div><div class="big">${esc(nama)}</div></div>
-              ${fb.selesai ? `<span class="pill" style="color:var(--ok)">${I('check')}Selesai ${jam(fb.t)}</span>` : ''}</div>
-            <div class="lbl" style="margin-top:14px">Soal${sc ? ' · ' + esc(sc.judul) : ''}</div>
-            <p class="soal-teks">${esc(teksSoal(sc, fb))}</p>
-            <div class="row" style="margin-top:12px">
-              <button class="btn pri sm" id="tampil">${I('eye')}Tampilkan ke mahasiswa</button>
-              <button class="btn sm" id="acakUlang">${I('shuffle')}Acak ulang</button>
-              <button class="btn sm ghost" id="ubahSoal">${I('edit')}Ganti / tulis soal</button></div></div>
-          ${sc ? `<div class="tabs tabs-all"><button class="${tab === 'cl' ? 'on' : ''}" data-tab="cl">Checklist</button><button class="${tab === 'sk' ? 'on' : ''}" data-tab="sk">Skenario & naskah</button></div>
-          <div class="stack" ${tab === 'sk' ? '' : 'hidden'}>${naskahLengkap(sc)}</div>
-          <div ${tab === 'cl' ? '' : 'hidden'}><p class="muted small" style="margin:0 0 8px">Ketuk item yang perlu diperbaiki. Tidak ada nilai, hanya catatan.</p>${blokChecklistFb(sc, tanda)}</div>` : ''}
-          <div class="card"><label class="f" style="margin:0">Feedback untuk ${esc(nama)}<textarea id="note" rows="4" placeholder="Yang sudah baik, yang perlu diperbaiki, saran">${esc(fb.note || '')}</textarea></label></div>
-          <div class="dock"><div class="meta"><b style="color:var(--fg)">${tanda.length}</b> item perlu diperbaiki${berikut ? `<br>Berikutnya: ${esc(berikut)}` : ''}</div>
+            <div class="row" style="justify-content:space-between"><div><div class="muted small">Feedback untuk</div><div class="big">${esc(nama)}</div></div>
+              ${fb.selesai ? `<span class="pill" style="color:var(--ok)">${I('check')}Tersimpan ${jam(fb.t)}</span>` : ''}</div>
+            <textarea id="note" rows="9" style="margin-top:14px" placeholder="Yang sudah baik, yang perlu diperbaiki, saran">${esc(fb.note || '')}</textarea></div>
+          <div class="dock"><div class="meta">${berikut ? `Berikutnya: <b style="color:var(--fg)">${esc(berikut)}</b>` : 'Semua nama sudah selesai di stase ini'}</div>
             <a class="btn hide-desktop" href="#/s/${code}/penguji/${sid}">${I('users')}Daftar</a>
             <button class="btn pri" id="selesai">${I('save')}${fb.selesai ? 'Simpan' : 'Selesai'}</button></div>
+          ${linkDrive(sid)}
         </section>
       </div>`;
-    pasangQa(); pasangTambah(code, sid);
-    const simpan = (patch) => { const now = fbOf(sid, nama) || fb; Sync.set(fbKey(sid, nama), Object.assign({}, now, patch, { t: Date.now(), penguji: store.get('osce-nama', '') || now.penguji || '' })); };
-    $$('[data-tab]').forEach((el) => (el.onclick = () => { store.set('osce-tab', el.dataset.tab); viewPenguji(code, sid, nama); }));
-    $$('[data-flag]').forEach((el) => {
-      const tog = () => { const i = +el.dataset.flag; const now = (fbOf(sid, nama) || fb).tanda || []; simpan({ tanda: now.includes(i) ? now.filter((x) => x !== i) : now.concat(i).sort((a, b) => a - b) }); };
-      el.onclick = tog; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } };
-    });
-    $('#note').onchange = () => simpan({ note: $('#note').value });
-    $('#tampil').onclick = () => {
-      const m = modal(`<div class="lbl">${s.kode} ${esc(s.nama)}</div><p class="soal-teks xl">${esc(teksSoal(sc, fb))}</p><p class="muted small" style="text-align:center">Ketuk di mana saja untuk menutup</p>`, 'layar');
-      m.el.addEventListener('click', () => m.tutup());
-    };
-    $('#acakUlang').onclick = async () => {
-      if (tanda.length && !(await tanya('Acak soal baru? Tanda pada checklist akan dikosongkan.', 'Acak'))) return;
-      simpan({ soal: { key: acakKey(sid, fb.soal && fb.soal.key), seed: newSeed() }, tanda: [] }); toast('Soal baru');
-    };
-    $('#ubahSoal').onclick = () => {
-      const m = modal(`<div class="lbl">Ganti soal</div>
-        <label class="f">Pilih dari bank soal<select id="mPilih">${s.keys().map((k) => `<option value="${esc(k)}" ${fb.soal && fb.soal.key === k ? 'selected' : ''}>${esc(s.label(k))}</option>`).join('')}</select></label>
-        <label class="f">Teks soal (boleh ditulis ulang)<textarea id="mTeks" rows="5">${esc(teksSoal(sc, fb))}</textarea></label>
-        <p class="muted small" style="margin-top:0">Checklist dan naskah mengikuti soal bank yang dipilih. Teks yang kamu tulis hanya mengganti kalimat soal.</p>
-        <div class="row end"><button class="btn ghost" data-tutup>Batal</button><button class="btn pri" id="mOk">Pakai</button></div>`);
-      const sel = $('#mPilih', m.el), ta = $('#mTeks', m.el);
-      let seed = fb.soal ? fb.soal.seed : newSeed(), manual = false;
-      ta.oninput = () => (manual = true);
-      sel.onchange = () => { seed = newSeed(); if (!manual) ta.value = buildSoal(sid, sel.value, seed).soal; };
-      $('#mOk', m.el).onclick = () => {
-        const asli = buildSoal(sid, sel.value, seed).soal, teks = ta.value.trim();
-        const ganti = !fb.soal || sel.value !== fb.soal.key;
-        m.tutup();
-        simpan({ soal: { key: sel.value, seed, teks: teks && teks !== asli ? teks : '' }, tanda: ganti ? [] : tanda });
-        toast('Soal diganti');
-      };
-    };
+    pasangTambah(code, sid);
+    const simpan = (patch) => { const now = fbOf(sid, nama) || {}; Sync.set(fbKey(sid, nama), Object.assign({ note: '', selesai: false }, now, patch, { t: Date.now(), penguji: store.get('osce-nama', '') || now.penguji || '' })); };
+    const note = $('#note');
+    note.onchange = () => { if (note.value.trim() || fb.note) simpan({ note: note.value }); };
     $('#selesai').onclick = () => {
-      simpan({ note: $('#note').value, selesai: true });
+      if (!note.value.trim()) { toast('Feedback masih kosong'); return note.focus(); }
+      simpan({ note: note.value, selesai: true });
       toast(`Feedback ${nama} tersimpan`);
       location.hash = `#/s/${code}/penguji/${sid}`;
     };
@@ -345,20 +223,15 @@
 
   // ---------- koordinator ----------
   function ringkasan(sid, nama, f) {
-    const s = stase(sid), sc = soalDari(sid, f);
-    const items = sc ? (f.tanda || []).map((i) => sc.items[i] && sc.items[i].t).filter(Boolean) : [];
-    const soal = teksSoal(sc, f);
-    const teks = `${nama} · ${s.kode} ${s.nama}\nSoal: ${soal}\n` + (items.length ? 'Perlu diperbaiki:\n' + items.map((x) => '- ' + x).join('\n') + '\n' : '') + (f.note ? 'Feedback: ' + f.note + '\n' : '') + (f.penguji ? 'Penguji: ' + f.penguji : '');
-    return { s, items, soal, teks: teks.trim() };
+    const s = stase(sid);
+    return { s, teks: `${nama} · ${s.kode} ${s.nama}\n${f.note || '-'}` + (f.penguji ? `\n(Penguji: ${f.penguji})` : '') };
   }
   function bukaFeedback(sid, nama) {
     const f = fbOf(sid, nama); if (!f) return;
     const r = ringkasan(sid, nama, f);
-    const m = modal(`<div class="row" style="justify-content:space-between">${tag(r.s)}<span class="muted small">${f.selesai ? 'Selesai ' + jam(f.t) : 'Sedang diuji'}</span></div>
-      <div class="big" style="margin:10px 0 4px">${esc(nama)}</div>
-      <div class="lbl" style="margin-top:12px">Soal</div><p>${esc(r.soal)}</p>
-      ${r.items.length ? `<div class="lbl">Perlu diperbaiki (${r.items.length})</div><ul>${r.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted small">Tidak ada item checklist yang ditandai.</p>'}
-      ${f.note ? `<div class="lbl">Feedback</div><p style="white-space:pre-wrap">${esc(f.note)}</p>` : ''}
+    const m = modal(`<div class="row" style="justify-content:space-between">${tag(r.s)}<span class="muted small">${f.selesai ? 'Selesai ' + jam(f.t) : 'Draf ' + jam(f.t)}</span></div>
+      <div class="big" style="margin:10px 0 8px">${esc(nama)}</div>
+      <p style="white-space:pre-wrap">${f.note ? esc(f.note) : '<span class="muted">Belum ada feedback.</span>'}</p>
       ${f.penguji ? `<p class="muted small">Penguji: ${esc(f.penguji)}</p>` : ''}
       <div class="row end"><button class="btn" id="mSalin">${I('copy')}Salin</button><button class="btn pri" data-tutup>Tutup</button></div>`);
     $('#mSalin', m.el).onclick = () => salin(r.teks, 'Feedback disalin');
@@ -384,13 +257,12 @@
           <div class="card"><div class="lbl">Perangkat online (${online.length + 1})</div><ul class="list small"><li style="padding:6px 0">Perangkat ini</li>${online.map((w) => `<li style="padding:6px 0">${esc(w)}</li>`).join('')}</ul></div>
         </aside>
         <section class="stack">
-          <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Tabel feedback · ${selesai} selesai${list.length - selesai ? `, ${list.length - selesai} sedang diuji` : ''}</div>
+          <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Tabel feedback · ${selesai} selesai${list.length - selesai ? `, ${list.length - selesai} draf` : ''}</div>
             <div class="row"><button class="btn sm" id="salinSemua" ${list.length ? '' : 'disabled'}>${I('copy')}Salin semua</button><button class="btn sm" id="csv" ${list.length ? '' : 'disabled'}>${I('down')}CSV</button></div></div>
             ${names.length ? `<div class="scroll"><table class="tbl matrix"><tr><th>Nama</th>${STASE.map((s) => `<th title="${esc(s.nama)}"><span class="dot" style="background:${s.warna};margin-right:4px"></span>${s.kode}</th>`).join('')}</tr>
               ${names.map((n) => `<tr><td>${esc(n)}</td>${STASE.map((s) => { const f = fbOf(s.id, n); if (!f) return '<td class="n"></td>';
-                const nT = (f.tanda || []).length;
-                return `<td class="n"><button class="cell ${f.selesai ? 'ok' : 'jalan'}" data-lihat="${s.id}" data-nama="${esc(n)}" aria-label="Feedback ${esc(n)} ${s.kode}">${f.selesai ? I('check') + (nT ? nT : '') : '...'}</button></td>`; }).join('')}</tr>`).join('')}</table></div>
-              <p class="muted small" style="margin-bottom:0">Centang = selesai, angka = jumlah item yang perlu diperbaiki, titik-titik = sedang diuji. Ketuk sel untuk membaca feedback.</p>` : '<p class="muted">Isi daftar SGD dulu.</p>'}</div>
+                return `<td class="n"><button class="cell ${f.selesai ? 'ok' : 'jalan'}" data-lihat="${s.id}" data-nama="${esc(n)}" aria-label="Feedback ${esc(n)} ${s.kode}">${f.selesai ? I('check') : '...'}</button></td>`; }).join('')}</tr>`).join('')}</table></div>
+              <p class="muted small" style="margin-bottom:0">Centang = feedback selesai, titik-titik = masih draf. Ketuk sel untuk membaca feedback.</p>` : '<p class="muted">Isi daftar SGD dulu.</p>'}</div>
         </section>
       </div>`;
     $('#sgd').onchange = () => Sync.set('cfg', Object.assign({}, Sync.get('cfg') || {}, { sgd: [...new Set($('#sgd').value.split('\n').map((x) => x.trim()).filter(Boolean))] }));
@@ -398,7 +270,7 @@
     $$('[data-lihat]').forEach((el) => (el.onclick = () => bukaFeedback(el.dataset.lihat, el.dataset.nama)));
     $('#salinSemua').onclick = () => salin(semuaFb().map(({ n, s, f }) => ringkasan(s.id, n, f).teks).join('\n\n'), 'Semua feedback disalin');
     $('#csv').onclick = () => {
-      const rows = [['nama', 'stase', 'status', 'soal', 'perlu diperbaiki', 'feedback', 'penguji', 'waktu']].concat(semuaFb().map(({ n, s, f }) => { const r = ringkasan(s.id, n, f); return [n, s.kode + ' ' + s.nama, f.selesai ? 'selesai' : 'sedang diuji', r.soal, r.items.join('; '), f.note || '', f.penguji || '', new Date(f.t).toLocaleString('id-ID')]; }));
+      const rows = [['nama', 'stase', 'status', 'feedback', 'penguji', 'waktu']].concat(semuaFb().map(({ n, s, f }) => [n, s.kode + ' ' + s.nama, f.selesai ? 'selesai' : 'draf', f.note || '', f.penguji || '', new Date(f.t).toLocaleString('id-ID')]));
       const csv = rows.map((r) => r.map((x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = `feedback-osce-${code}.csv`; a.click();
     };
@@ -408,7 +280,7 @@
   function route() {
     const h = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch (e) { return x; } });
     if (unsub && h[0] !== 's') { unsub(); unsub = null; }
-    pendingDraw = null; qaQuery = '';
+    pendingDraw = null;
     $$('.modal').forEach((m) => m.remove());
     window.scrollTo(0, 0);
     if (h[0] === 'room' || h[0] === 'sesi') return pageMasuk((h[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
