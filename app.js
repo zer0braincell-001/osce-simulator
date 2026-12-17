@@ -69,10 +69,22 @@
     el.textContent = msg; el.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200);
   }
+  // dialog konfirmasi di dalam halaman (lebih rapi di HP daripada confirm bawaan)
+  function tanya(pesan, oke) {
+    return new Promise((res) => {
+      const w = document.createElement('div'); w.className = 'modal';
+      w.innerHTML = `<div class="card" role="dialog" aria-modal="true"><p>${esc(pesan)}</p><div class="row end"><button class="btn ghost" data-v="0">Batal</button><button class="btn pri" data-v="1">${esc(oke || 'Lanjut')}</button></div></div>`;
+      const tutup = (v) => { w.remove(); document.removeEventListener('keydown', kb, true); res(v); };
+      const kb = (e) => { if (e.key === 'Escape') { e.stopPropagation(); tutup(false); } if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); tutup(true); } };
+      w.onclick = (e) => { if (e.target === w) tutup(false); const b = e.target.closest('[data-v]'); if (b) tutup(b.dataset.v === '1'); };
+      document.addEventListener('keydown', kb, true);
+      document.body.appendChild(w); $('[data-v="1"]', w).focus();
+    });
+  }
   let keyHandler = null;
   document.addEventListener('keydown', (e) => {
     const a = document.activeElement;
-    if (!keyHandler || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!keyHandler || e.ctrlKey || e.metaKey || e.altKey || $('.modal')) return;
     if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
     keyHandler(e);
   });
@@ -286,7 +298,7 @@
       if (a === 'reset') lokalTimer = { st: 'idle', dur: lokalTimer.dur };
       tick();
     }));
-    $('#resetDone').onclick = () => { if (confirm('Reset progres cakupan di perangkat ini?')) { store.set('osce-done', {}); pageAcak(); tick(); } };
+    $('#resetDone').onclick = async () => { if (await tanya('Reset progres cakupan di perangkat ini?', 'Reset')) { store.set('osce-done', {}); pageAcak(); tick(); } };
   }
   function kartuAcak(c, idx) {
     const s = stase(c.sid); if (!s || !s.keys().includes(c.key)) return '';
@@ -489,7 +501,7 @@
     pasangTimer(sid);
     pasangQa();
     $('#kdIn').onchange = (e) => Sync.set('kd:' + sid, { r: c.ronde, nama: e.target.value.trim() });
-    $('#acak').onclick = () => { if (!sc || !Object.keys(skor).length || confirm('Acak soal baru? Nilai yang sedang diisi akan dikosongkan.')) { acakSesi(sid); toast('Soal baru diacak'); } };
+    $('#acak').onclick = async () => { if (!sc || !Object.keys(skor).length || await tanya('Acak soal baru? Nilai yang sedang diisi akan dikosongkan.', 'Acak')) { acakSesi(sid); toast('Soal baru diacak'); } };
     $('#pilihSoal').onchange = (e) => { if (e.target.value) Sync.setMany({ ['st:' + sid]: { key: e.target.value, seed: newSeed() }, ['sc:' + sid]: null }); };
     if (!sc) { keyHandler = null; return; }
     $$('[data-tab]').forEach((el) => (el.onclick = () => { store.set('osce-tab-' + sid, el.dataset.tab); viewPenguji(code, sid); tick(); }));
@@ -518,9 +530,9 @@
         const el = $(`.cl-i[data-row="${idx[p]}"]`); if (el) { el.classList.add('cur'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
       }
     };
-    $('#simpan').onclick = () => {
+    $('#simpan').onclick = async () => {
       const belum = pr.n - pr.x;
-      if (belum && !confirm(`${belum} item belum dinilai dan dihitung 0. Tetap simpan?`)) return;
+      if (belum && !(await tanya(`${belum} item belum dinilai dan dihitung 0. Tetap simpan?`, 'Simpan'))) return;
       const id = Date.now() + '-' + Math.random().toString(36).slice(2, 6), nl = nilai(sc.items, skor), kand = $('#kdIn').value.trim();
       Sync.set('res:' + id, { id, t: Date.now(), ronde: c.ronde, sid, kandidat: kand, soal: sc.judul, key: sc.key, seed: sc.seed, nilai: nl, prof: prof == null ? '' : prof, note: cat.value || '', penguji: store.get('osce-nama', ''), skor });
       toast(`Nilai ${nl} tersimpan${kand ? ' untuk ' + kand : ''}`);
@@ -571,7 +583,7 @@
     $('#salin').onclick = async () => {
       const url = linkSesi(code);
       try { await navigator.clipboard.writeText(url); toast('Link disalin'); }
-      catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Link disalin'); } catch (e2) { prompt('Salin link ini:', url); } t.remove(); }
+      catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Link disalin'); } catch (e2) { toast(url); } t.remove(); }
     };
     const bg = $('#bagikan'); if (bg) bg.onclick = () => navigator.share({ title: 'Sesi OSCE ' + code, url: linkSesi(code) }).catch(() => {});
     $('#acakSemua').onclick = () => { STASE.forEach((s) => acakSesi(s.id)); toast('Soal semua stase diacak'); };
@@ -580,7 +592,7 @@
     $('#jedaSemua').onclick = () => semua('jeda');
     $('#resetSemua').onclick = () => semua('reset');
     $('#bel').onclick = () => beep(3, 990);
-    $('#ronde').onclick = () => { if (!confirm('Lanjut ke ronde berikutnya? Kandidat dirotasi dan soal diacak ulang.')) return; Sync.set('cfg', Object.assign({}, c, { ronde: c.ronde + 1 })); STASE.forEach((s) => acakSesi(s.id)); semua('reset'); toast('Ronde ' + (c.ronde + 2) + ' siap'); };
+    $('#ronde').onclick = async () => { if (!(await tanya('Lanjut ke ronde berikutnya? Kandidat dirotasi, soal diacak ulang, dan timer direset.', 'Lanjut'))) return; Sync.set('cfg', Object.assign({}, c, { ronde: c.ronde + 1 })); STASE.forEach((s) => acakSesi(s.id)); semua('reset'); toast('Ronde ' + (c.ronde + 2) + ' siap'); };
     $$('[data-st]').forEach((el) => (el.onclick = () => { const sid = el.dataset.st, a = el.dataset.a; if (a === 'acak') { acakSesi(sid); toast(stase(sid).kode + ' diacak'); } else timerAksi(sid, a); }));
     $('#csv').onclick = () => {
       const rows = [['waktu', 'ronde', 'stase', 'kandidat', 'soal', 'nilai', 'profesionalisme', 'penguji', 'catatan']].concat(hasil.map((r) => [new Date(r.t).toLocaleString('id-ID'), r.ronde + 1, stase(r.sid).kode + ' ' + stase(r.sid).nama, r.kandidat, r.soal, r.nilai, r.prof, r.penguji, r.note]));

@@ -209,3 +209,6 @@ button.action { border: 1px solid var(--bd); }
   .bar .pill { font-size: 12px; padding: 3px 8px; }
   .progrow { grid-template-columns: 1fr 80px 44px; }
 }
+.modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; }
+.modal .card { width: min(420px, 100%); }
+.modal p { font-size: 16px; margin: 0 0 16px; }
