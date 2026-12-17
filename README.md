@@ -13,9 +13,17 @@ Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per
 - **Mahasiswa yang diuji** tidak perlu membuka aplikasi. Cukup masuk stase setiap bel berbunyi.
 - Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
 
+## Audio OSCE
+- `audio/osce.mp3` (84 menit, dikompres dari OSCE.mp3 jadi 5,4 MB): 12 putaran x 7 menit. Bunyi pendek sekitar 68 detik
+  sebelum tiap bel; bel terakhir di menit 84 menandai selesai.
+- Koordinator menekan **Mulai audio**; audio berbunyi dari HP/laptop koordinator (sambungkan ke speaker, layar dibiarkan menyala).
+- Semua penguji melihat sisa waktu sampai bel berikutnya di pojok atas (mis. "P3 · 04:12"). Jeda/ulang/lompat ke bel
+  tertentu ikut tersinkron.
+
 ## Fitur tampilan
+- Tema bisa dipilih: Otomatis (ikut perangkat), Terang, atau Gelap. Tombol di pojok kanan atas, disimpan per perangkat.
 - Responsif: HP (1 kolom), tablet, laptop (daftar nama di kiri, lembar feedback di kanan).
-- Mode gelap otomatis mengikuti pengaturan perangkat. Tanpa emoji.
+- Tanpa emoji.
 - Bisa dipasang ke layar utama (PWA).
 
 ## Menyambungkan HP (Supabase Realtime, gratis)

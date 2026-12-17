@@ -22,6 +22,13 @@
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     flag: '<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    auto: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    play: '<path d="M7 4l13 8-13 8z"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   };
   const I = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
 
@@ -35,9 +42,27 @@
   const jam = (t) => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
   // ---------- kerangka ----------
+  // ---------- tema: otomatis / terang / gelap (disimpan per perangkat) ----------
+  const TEMA = { auto: ['Otomatis', 'auto'], light: ['Terang', 'sun'], dark: ['Gelap', 'moon'] };
+  const temaNow = () => { const t = store.get('osce-tema', 'auto'); return TEMA[t] ? t : 'auto'; };
+  function applyTema() {
+    const t = temaNow();
+    if (t === 'auto') document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema', t);
+    const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    $$('meta[name=theme-color]').forEach((m) => m.setAttribute('content', dark ? '#0b0d12' : '#f5f6f8'));
+    $$('[data-tema-btn]').forEach((b) => { b.innerHTML = I(TEMA[t][1]); b.title = 'Tema: ' + TEMA[t][0]; });
+    $$('[data-tema-set]').forEach((b) => b.classList.toggle('on', b.dataset.temaSet === t));
+  }
+  function setTema(t) { store.set('osce-tema', t); applyTema(); toast('Tema: ' + TEMA[t][0]); }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-tema-btn]')) { const urut = ['auto', 'light', 'dark']; setTema(urut[(urut.indexOf(temaNow()) + 1) % 3]); }
+    const b = e.target.closest('[data-tema-set]'); if (b) setTema(b.dataset.temaSet);
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTema);
+  const temaBtn = () => `<button class="ib" data-tema-btn aria-label="Ganti tema" title="Tema: ${TEMA[temaNow()][0]}">${I(TEMA[temaNow()][1])}</button>`;
   function bar(judul, sub, back, kanan) {
     return `<header class="bar">${back ? `<a class="back" href="${back}" aria-label="Kembali">${I('back')}</a>` : ''}
-      <div class="ttl"><b>${judul}</b>${sub ? `<small>${sub}</small>` : ''}</div>${kanan || ''}</header>`;
+      <div class="ttl"><b>${judul}</b>${sub ? `<small>${sub}</small>` : ''}</div>${kanan || ''}${temaBtn()}</header>`;
   }
   let toastT;
   function toast(msg) {
@@ -88,11 +113,86 @@
     if (!l.length) return '';
     return `<div class="card"><div class="lbl">Materi stase (Drive)</div><div class="row">${l.map((x) => `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">${I('link')}${esc(x.judul)}</a>`).join('')}</div></div>`;
   }
-  function statusPill() {
+  const statusPill = () => statPill() + auPill();
+  function statPill() {
     const st = Sync.status(), cls = st === 'online' ? 'on' : /gagal|putus|mati/.test(st) ? 'off' : 'wait';
     const teks = st === 'online' ? 'Online' : /^tes/.test(st) ? 'Mode tes' : st.charAt(0).toUpperCase() + st.slice(1);
     const n = Sync.peers().length + 1;
-    return `<span class="pill" id="stat" title="${n} perangkat tersambung"><span class="dot ${cls}"></span>${esc(teks)}<span class="muted">${I('users')}${n}</span></span>`;
+    return `<span class="pill" id="stat" title="${esc(teks)} · ${n} perangkat tersambung"><span class="dot ${cls}"></span><span class="st-teks">${esc(teks)}</span><span class="muted">${I('users')}${n}</span></span>`;
+  }
+
+  // ---------- audio OSCE: diputar koordinator, waktu dibagikan ke semua penguji ----------
+  // Titik bunyi diukur dari OSCE.mp3 (84 menit): 12 putaran x 7 menit.
+  // Bunyi pendek (peringatan) sekitar 68 detik sebelum tiap bel; bel terakhir (84:00) = selesai.
+  const AU_SRC = 'audio/osce.mp3', AU_DUR = 5044;
+  const BEL = Array.from({ length: 12 }, (_, i) => (i === 0 ? 422.15 : 420 * (i + 1) + 0.2));
+  const PERINGATAN = Array.from({ length: 12 }, (_, i) => (i === 0 ? 356 : 420 * (i + 1) - 68));
+  const auState = () => Sync.get('au') || { st: 'idle' };
+  function auPos(a) { a = a || auState(); if (a.st === 'run') return (Date.now() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
+  function auInfo(a) {
+    a = a || auState(); const t = auPos(a);
+    const k = BEL.findIndex((b) => t < b); // putaran yang sedang berjalan (0-based), -1 = selesai
+    if (k < 0 || a.st === 'done') return { selesai: true, t, putaran: 12 };
+    return { t, putaran: k + 1, sisa: BEL[k] - t, mepet: t >= PERINGATAN[k], mulai: a.st !== 'idle' };
+  }
+  const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  function auPill() {
+    const a = auState(); if (a.st === 'idle') return '';
+    return `<span class="pill au-pill" data-au="pill" title="Waktu sampai bel berikutnya">${I('bell')}<span data-au-teks></span></span>`;
+  }
+  function tickAu() {
+    const a = auState(), inf = auInfo(a);
+    $$('[data-au]').forEach((el) => {
+      const teks = inf.selesai ? 'Selesai' : `P${inf.putaran} · ${mmss(inf.sisa)}${a.st === 'pause' ? ' (jeda)' : ''}`;
+      if (el.dataset.au === 'pill') { const t = $('[data-au-teks]', el); if (t) t.textContent = teks; }
+      if (el.dataset.au === 'big') el.textContent = inf.selesai ? 'Selesai' : mmss(inf.sisa);
+      if (el.dataset.au === 'sub') el.textContent = inf.selesai ? 'Semua putaran selesai' : !inf.mulai ? 'Belum dimulai · 12 putaran x 7 menit' : `Putaran ${inf.putaran} dari 12 · ${a.st === 'pause' ? 'dijeda' : inf.mepet ? 'sebentar lagi bel' : 'menuju bel berikutnya'}`;
+      el.classList.toggle('mepet', !inf.selesai && inf.mulai && inf.mepet);
+      el.classList.toggle('selesai', !!inf.selesai);
+    });
+    $$('.slots i').forEach((el, i) => { el.className = inf.selesai || i < inf.putaran - 1 ? 'lewat' : i === inf.putaran - 1 && inf.mulai ? 'kini' : ''; });
+    if (player && !player.paused && a.st === 'run' && Math.abs(auPos(a) - player.currentTime) > 0.8 && Date.now() - lastSync > 3000) syncDariPlayer();
+  }
+  setInterval(tickAu, 250);
+  let player = null, lastSync = 0;
+  function getPlayer() {
+    if (player) return player;
+    player = new Audio(AU_SRC); player.preload = 'auto';
+    player.addEventListener('ended', () => Sync.set('au', { st: 'done' }));
+    return player;
+  }
+  function syncDariPlayer() { lastSync = Date.now(); Sync.set('au', { st: 'run', start: Date.now() - player.currentTime * 1000 }); }
+  async function auMulai() {
+    const p = getPlayer(), a = auState();
+    if (a.st === 'pause' || a.st === 'run') p.currentTime = auPos(a);
+    try { await p.play(); } catch (e) { toast('Audio tidak bisa diputar. Ketuk sekali lagi.'); return; }
+    keepAwake(); syncDariPlayer();
+  }
+  function auJeda() { const t = player && !player.paused ? player.currentTime : auPos(); if (player) player.pause(); Sync.set('au', { st: 'pause', pos: t }); }
+  function auReset() { if (player) { player.pause(); player.currentTime = 0; } Sync.set('au', { st: 'idle' }); }
+  function auLompat(k) { // ke 5 detik sebelum bel putaran k (1..12), atau ke awal
+    const t = k <= 1 ? 0 : BEL[k - 2] - 5;
+    const p = getPlayer(); p.currentTime = t;
+    if (!p.paused) syncDariPlayer(); else Sync.set('au', { st: 'pause', pos: t });
+  }
+  // perangkat lain menekan jeda/reset: perangkat yang memutar audio ikut berhenti
+  function auIkuti() { const a = auState(); if (player && !player.paused && (a.st === 'pause' || a.st === 'idle')) player.pause(); }
+  function kartuAudio() {
+    const a = auState(), main = player && !player.paused;
+    return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">84 menit</span></div>
+      <div class="au-big" data-au="big">--:--</div><div class="au-sub" data-au="sub"></div>
+      <div class="slots">${BEL.map(() => '<i></i>').join('')}</div>
+      <div class="row" style="justify-content:center;margin-top:12px">
+        ${main ? `<button class="btn" id="auJeda">${I('pause')}Jeda</button>` : `<button class="btn pri" id="auMulai">${I('play')}${a.st === 'pause' || a.st === 'run' ? 'Lanjutkan di sini' : 'Mulai audio'}</button>`}
+        <button class="btn ghost" id="auReset">${I('reset')}Ulang</button>
+        <select id="auLompat" style="width:auto" aria-label="Lompat ke putaran"><option value="">Lompat ke...</option>${BEL.map((_, i) => `<option value="${i + 1}">${i === 0 ? 'Awal' : 'Bel putaran ' + (i + 1)}</option>`).join('')}</select></div>
+      <p class="muted small" style="margin:10px 0 0">Audio berbunyi dari perangkat ini, jadi sambungkan ke speaker dan biarkan layar tetap menyala. Penguji melihat sisa waktu di pojok atas layarnya.</p></div>`;
+  }
+  function pasangAudio() {
+    const m = $('#auMulai'); if (m) m.onclick = auMulai;
+    const j = $('#auJeda'); if (j) j.onclick = auJeda;
+    $('#auReset').onclick = async () => { if (auState().st === 'idle' || (await tanya('Ulang audio dari awal?', 'Ulang'))) auReset(); };
+    $('#auLompat').onchange = (e) => { const k = +e.target.value; e.target.value = ''; if (k) { auLompat(k); toast('Ke putaran ' + k); } };
   }
 
   // ---------- halaman masuk ----------
@@ -100,7 +200,8 @@
     const nama = store.get('osce-nama', ''), kode = kodeUrl || store.get('osce-kode', '');
     const tes = Sync.mode() === 'tes';
     app.innerHTML = `
-      <div class="hero"><h1>Simulasi OSCE</h1><p>Skills Lab semester 1 · 6 stase · masuk room lalu pilih peran</p></div>
+      <div class="hero hero-row"><div><h1>Simulasi OSCE</h1><p>Skills Lab semester 1 · 6 stase · masuk room lalu pilih peran</p></div>
+        <div class="seg tema" role="group" aria-label="Tema">${Object.entries(TEMA).map(([k, [nm, ic]]) => `<button data-tema-set="${k}" class="${temaNow() === k ? 'on' : ''}" title="${nm}">${I(ic)}<span class="hide-mobile-inline">${nm}</span></button>`).join('')}</div></div>
       <div class="masuk stack">
         ${tes ? '<div class="card amber note"><p class="warnline"><span><b>Mode tes.</b> Supabase belum diisi di config.js, jadi sinkron hanya antar tab di perangkat ini.</span></p></div>' : ''}
         <div class="card">
@@ -128,7 +229,7 @@
   function flush() {
     if (!pendingDraw) return;
     if (!mengetik() && !$('.modal')) { const f = pendingDraw; pendingDraw = null; f(); return; }
-    const st = $('#stat'); if (st) st.outerHTML = statusPill();
+    const st = $('#stat'); if (st) st.outerHTML = statPill();
   }
   document.addEventListener('focusout', () => setTimeout(flush, 0));
   function pageRoom(code, peran, sid, nama) {
@@ -136,12 +237,14 @@
     if (Sync.code() !== code) Sync.join(code, who); else Sync.setWho(who);
     keepAwake();
     const draw = () => {
+      auIkuti();
       const a = document.activeElement, fokus = a && a.id, y = window.scrollY;
       if (peran === 'koor') viewKoor(code);
       else if (!sid) viewPilihStase(code);
       else viewPenguji(code, sid, nama);
       if (fokus && document.getElementById(fokus)) document.getElementById(fokus).focus({ preventScroll: true });
       window.scrollTo(0, y);
+      tickAu();
     };
     if (unsub) unsub();
     // digambar ulang setelah event selesai; ditunda selama kursor ada di kolom isian atau dialog terbuka
@@ -247,6 +350,7 @@
     app.innerHTML = bar('Koordinator', `Room <b>${esc(code)}</b>`, '#/room/' + code, statusPill()) + `
       <div class="split">
         <aside class="side stack">
+          ${kartuAudio()}
           <div class="card"><div class="lbl">Undang penguji</div>
             <div class="row" style="align-items:flex-start;gap:14px">${qr ? `<div class="qr">${qr}</div>` : ''}
               <div style="flex:1;min-width:150px"><div class="muted small">Kode room</div><div class="big" style="letter-spacing:.14em">${esc(code)}</div>
@@ -265,6 +369,7 @@
               <p class="muted small" style="margin-bottom:0">Centang = feedback selesai, titik-titik = masih draf. Ketuk sel untuk membaca feedback.</p>` : '<p class="muted">Isi daftar SGD dulu.</p>'}</div>
         </section>
       </div>`;
+    pasangAudio();
     $('#sgd').onchange = () => Sync.set('cfg', Object.assign({}, Sync.get('cfg') || {}, { sgd: [...new Set($('#sgd').value.split('\n').map((x) => x.trim()).filter(Boolean))] }));
     $('#salinLink').onclick = () => salin(linkRoom(code), 'Link room disalin');
     $$('[data-lihat]').forEach((el) => (el.onclick = () => bukaFeedback(el.dataset.lihat, el.dataset.nama)));
@@ -290,8 +395,8 @@
     }
     pageMasuk();
   }
-  window.addEventListener('hashchange', route);
-  route();
+  window.addEventListener('hashchange', () => { route(); applyTema(); tickAu(); });
+  route(); applyTema(); tickAu();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
