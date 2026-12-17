@@ -1,7 +1,7 @@
 // Sinkron state antar HP. State = peta kunci -> {v, t} (last-writer-wins per kunci).
 // Transport: Supabase Realtime broadcast (tanpa tabel) atau BroadcastChannel (mode tes satu perangkat).
 (function () {
-  const listeners = new Set();
+  const listeners = new Set(), xlist = new Set();
   let store = {}, code = null, transport = null, me = Math.random().toString(36).slice(2, 8);
   let status = 'mati', peers = {};
 
@@ -21,6 +21,7 @@
     if (m.type === 'set' || m.type === 'full') merge(m.entries);
     if (m.type === 'hello') { send({ type: 'full', entries: store }); }
     if (m.type === 'ping') emit();
+    if (m.type === 'x' && (!m.to || m.to === me)) xlist.forEach((f) => f(m.x, m.d || {}, m.from));
   }
   let myWho = '';
   function send(m) { m.from = me; m.who = myWho; if (transport) transport.send(m); }
@@ -60,9 +61,13 @@
     leave() { if (transport) transport.close(); transport = null; code = null; status = 'mati'; },
     get(k, d) { return store[k] ? store[k].v : d; },
     keys(prefix) { return Object.keys(store).filter((k) => k.startsWith(prefix)); },
-    set(k, v) { const e = { v, t: Date.now() }; store[k] = e; persist(); send({ type: 'set', entries: { [k]: e } }); emit(); },
-    setMany(obj) { const t = Date.now(), entries = {}; for (const k in obj) { entries[k] = { v: obj[k], t }; store[k] = entries[k]; } persist(); send({ type: 'set', entries }); emit(); },
+    set(k, v) { const e = { v, t: Math.max(Date.now(), (store[k] ? store[k].t : 0) + 1) }; store[k] = e; persist(); send({ type: 'set', entries: { [k]: e } }); emit(); },
+    setMany(obj) { let t = Date.now(); for (const k in obj) if (store[k]) t = Math.max(t, store[k].t + 1); const entries = {}; for (const k in obj) { entries[k] = { v: obj[k], t }; store[k] = entries[k]; } persist(); send({ type: 'set', entries }); emit(); },
     on(f) { listeners.add(f); return () => listeners.delete(f); },
+    // pesan langsung (tidak disimpan), mis. untuk menyamakan jam antar perangkat
+    kirim(x, d, to) { send({ type: 'x', x, d, to }); },
+    onPesan(f) { xlist.add(f); return () => xlist.delete(f); },
+    id: () => me,
     status: () => status,
     code: () => code,
     peers: () => Object.values(peers).filter((p) => Date.now() - p.at < 60000).map((p) => p.who),

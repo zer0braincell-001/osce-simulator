@@ -28,6 +28,8 @@
     play: '<path d="M7 4l13 8-13 8z"/>',
     pause: '<path d="M8 5v14M16 5v14"/>',
     reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+    vol: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+    mute: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   };
   const I = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
@@ -62,7 +64,7 @@
   const temaBtn = () => `<button class="ib" data-tema-btn aria-label="Ganti tema" title="Tema: ${TEMA[temaNow()][0]}">${I(TEMA[temaNow()][1])}</button>`;
   function bar(judul, sub, back, kanan) {
     return `<header class="bar">${back ? `<a class="back" href="${back}" aria-label="Kembali">${I('back')}</a>` : ''}
-      <div class="ttl"><b>${judul}</b>${sub ? `<small>${sub}</small>` : ''}</div>${kanan || ''}${temaBtn()}</header>`;
+      <div class="ttl"><b>${judul}</b>${sub ? `<small>${sub}</small>` : ''}</div>${kanan ? `<div class="kanan">${kanan}</div>` : ''}${temaBtn()}</header>`;
   }
   let toastT;
   function toast(msg) {
@@ -113,7 +115,7 @@
     if (!l.length) return '';
     return `<div class="card"><div class="lbl">Materi stase (Drive)</div><div class="row">${l.map((x) => `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">${I('link')}${esc(x.judul)}</a>`).join('')}</div></div>`;
   }
-  const statusPill = () => statPill() + auPill();
+  const statusPill = () => statPill() + auPill() + suaraBtn();
   function statPill() {
     const st = Sync.status(), cls = st === 'online' ? 'on' : /gagal|putus|mati/.test(st) ? 'off' : 'wait';
     const teks = st === 'online' ? 'Online' : /^tes/.test(st) ? 'Mode tes' : st.charAt(0).toUpperCase() + st.slice(1);
@@ -133,7 +135,29 @@
   const PINDAH = [443.63, 883.37, 1323.11, 1762.85, 2202.59, 2642.33, 3082.07, 3521.81, 3961.55, 4401.29, 4841.03];
   const PERINGATAN = [372.73, 812.47, 1250.21, 1689.95, 2129.69, 2569.43, 3009.17, 3448.91, 3888.65, 4328.39, 4768.13, 5207.87];
   const auState = () => Sync.get('au') || { st: 'idle' };
-  function auPos(a) { a = a || auState(); if (a.st === 'run') return (Date.now() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
+  // ---------- jam bersama ----------
+  // au.start memakai jam perangkat "host" (yang terakhir menekan Mulai). Perangkat lain mengukur selisih jamnya
+  // dengan host lewat pesan bolak-balik (seperti NTP) supaya timer dan suara tetap sama walau jam HP berbeda.
+  let jamOff = 0, sampel = [], hostKini = null;
+  const jamNow = () => Date.now() + jamOff;
+  const sayaHost = (a) => (a || auState()).host === Sync.id();
+  Sync.onPesan((x, d, dari) => {
+    if (x === 'jam?') Sync.kirim('jam', { t0: d.t0, ts: Date.now() }, dari);
+    if (x === 'jam' && dari === auState().host) {
+      const t1 = Date.now(), rtt = t1 - d.t0; if (rtt < 0 || rtt > 5000) return;
+      sampel.push({ rtt, off: d.ts - (d.t0 + t1) / 2 }); sampel = sampel.slice(-12);
+      jamOff = sampel.reduce((m, x) => (x.rtt < m.rtt ? x : m)).off;
+    }
+  });
+  function tanyaJam() {
+    const a = auState();
+    if (!a.host || sayaHost(a)) { jamOff = 0; sampel = []; hostKini = a.host || null; return; }
+    if (a.host !== hostKini) { hostKini = a.host; sampel = []; for (let i = 0; i < 5; i++) setTimeout(() => Sync.kirim('jam?', { t0: Date.now() }, a.host), i * 400); return; }
+    Sync.kirim('jam?', { t0: Date.now() }, a.host);
+  }
+  setInterval(() => { if (Sync.code()) tanyaJam(); }, 5000);
+
+  function auPos(a) { a = a || auState(); if (a.st === 'run') return (jamNow() - a.start) / 1000; if (a.st === 'pause') return a.pos || 0; if (a.st === 'done') return AU_DUR; return 0; }
   // fase: buka (pembukaan), masuk (5 dtk baca soal), uji (putaran 7 menit), bel (bel berbunyi), pindah (10 dtk), selesai
   function auInfo(a) {
     a = a || auState(); const t = auPos(a), mulai = a.st !== 'idle';
@@ -176,42 +200,75 @@
       el.classList.toggle('selesai', selesai);
     });
     $$('.slots i').forEach((el, i) => { el.className = selesai || i < inf.putaran - 1 ? 'lewat' : i === inf.putaran - 1 && inf.mulai && inf.fase === 'uji' ? 'kini' : ''; });
-    if (player && !player.paused && a.st === 'run' && Math.abs(auPos(a) - player.currentTime) > 0.8 && Date.now() - lastSync > 3000) syncDariPlayer();
+    ikutiAu();
   }
   setInterval(tickAu, 250);
-  let player = null, lastSync = 0;
+  // ---------- suara: tiap perangkat yang menyalakan suara memutar audionya sendiri, mengikuti au ----------
+  let player = null, suaraOn = false, nyetel = false;
   function getPlayer() {
     if (player) return player;
     player = new Audio(AU_SRC); player.preload = 'auto';
-    player.addEventListener('ended', () => Sync.set('au', { st: 'done' }));
+    player.addEventListener('ended', () => { if (sayaHost()) Sync.set('au', { st: 'done', host: auState().host }); });
     return player;
   }
-  function syncDariPlayer() { lastSync = Date.now(); Sync.set('au', { st: 'run', start: Date.now() - player.currentTime * 1000 }); }
+  function ikutiAu() {
+    if (!suaraOn || !player || nyetel || player.seeking) return;
+    const a = auState(), p = player;
+    if (a.st !== 'run') { if (!p.paused) p.pause(); p.playbackRate = 1; return; }
+    const mau = auPos(a);
+    if (mau < 0 || mau >= AU_DUR - 0.3) { if (!p.paused) p.pause(); return; }
+    if (p.paused) { nyetel = true; p.currentTime = mau + 0.15; p.play().catch(() => { suaraOn = false; segarkanSuara(); toast('Ketuk Bunyikan sekali lagi'); }).finally(() => { nyetel = false; }); return; }
+    const d = p.currentTime - mau;
+    if (Math.abs(d) > 0.6) { p.currentTime = mau + 0.1; p.playbackRate = 1; }
+    else if (Math.abs(d) > 0.04) p.playbackRate = d > 0 ? 0.95 : 1.05; // geser halus tanpa loncat
+    else p.playbackRate = 1;
+  }
+  async function nyalakanSuara() {
+    const p = getPlayer(); suaraOn = true;
+    // dipanggil dari ketukan: sekaligus membuka izin putar audio di HP (iOS/Android)
+    if (auState().st !== 'run') { try { p.muted = true; await p.play(); p.pause(); } catch (e) {} p.muted = false; }
+    keepAwake(); ikutiAu(); segarkanSuara();
+  }
+  function matikanSuara() { suaraOn = false; if (player) { player.pause(); player.playbackRate = 1; } segarkanSuara(); }
+  const suaraBtn = () => `<button class="ib${suaraOn ? ' on' : ''}" data-suara-btn aria-label="${suaraOn ? 'Matikan' : 'Bunyikan'} suara di perangkat ini" title="${suaraOn ? 'Suara menyala di perangkat ini' : 'Suara mati di perangkat ini'}">${I(suaraOn ? 'vol' : 'mute')}</button>`;
+  function segarkanSuara() {
+    $$('[data-suara-btn]').forEach((b) => (b.outerHTML = suaraBtn()));
+    $$('[data-suara-teks]').forEach((el) => (el.innerHTML = suaraKartuIsi()));
+  }
+  const suaraKartuIsi = () => suaraOn
+    ? `<div class="row" style="justify-content:space-between"><span>${I('vol')} Suara OSCE menyala di HP ini</span><button class="btn ghost" data-suara-mati>Matikan</button></div>`
+    : `<div class="row" style="justify-content:space-between"><span class="muted">Audio OSCE bisa ikut berbunyi dari HP ini, sinkron dengan koordinator.</span><button class="btn pri" data-suara-nyala>${I('vol')}Bunyikan</button></div>`;
+  const kartuSuara = () => `<div class="card" data-suara-teks>${suaraKartuIsi()}</div>`;
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-suara-btn]')) suaraOn ? matikanSuara() : nyalakanSuara();
+    else if (e.target.closest('[data-suara-nyala]')) nyalakanSuara();
+    else if (e.target.closest('[data-suara-mati]')) matikanSuara();
+  });
+  function setAu(v) { Sync.set('au', v); setTimeout(ikutiAu, 0); }
   async function auMulai() {
-    const p = getPlayer(), a = auState();
-    if (a.st === 'pause' || a.st === 'run') p.currentTime = auPos(a);
-    try { await p.play(); } catch (e) { toast('Audio tidak bisa diputar. Ketuk sekali lagi.'); return; }
-    keepAwake(); syncDariPlayer();
+    const a = auState(), pos = a.st === 'pause' || a.st === 'run' ? auPos(a) : 0;
+    await nyalakanSuara();
+    jamOff = 0; sampel = []; hostKini = Sync.id();
+    setAu({ st: 'run', start: Date.now() - pos * 1000, host: Sync.id() });
   }
-  function auJeda() { const t = player && !player.paused ? player.currentTime : auPos(); if (player) player.pause(); Sync.set('au', { st: 'pause', pos: t }); }
-  function auReset() { if (player) { player.pause(); player.currentTime = 0; } Sync.set('au', { st: 'idle' }); }
+  function auJeda() { const a = auState(); setAu({ st: 'pause', pos: auPos(a), host: a.host }); }
+  function auReset() { if (player) { player.pause(); player.currentTime = 0; } setAu({ st: 'idle' }); }
   function auLompat(k) { // ke 5 detik sebelum bel yang mengakhiri putaran k-1, atau ke awal
-    const t = k <= 1 ? 0 : BEL[k - 2] - 5;
-    const p = getPlayer(); p.currentTime = t;
-    if (!p.paused) syncDariPlayer(); else Sync.set('au', { st: 'pause', pos: t });
+    const a = auState(), t = k <= 1 ? 0 : BEL[k - 2] - 5;
+    if (a.st === 'run') setAu({ st: 'run', start: jamNow() - t * 1000, host: a.host });
+    else setAu({ st: 'pause', pos: t, host: a.host || Sync.id() });
   }
-  // perangkat lain menekan jeda/reset: perangkat yang memutar audio ikut berhenti
-  function auIkuti() { const a = auState(); if (player && !player.paused && (a.st === 'pause' || a.st === 'idle')) player.pause(); }
+  function auIkuti() { tanyaJam(); ikutiAu(); }
   function kartuAudio() {
-    const a = auState(), main = player && !player.paused;
+    const a = auState(), main = a.st === 'run';
     return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="lbl" style="margin:0">Audio OSCE</div><span class="muted small">88 menit</span></div>
       <div class="au-big" data-au="big">--:--</div><div class="au-sub" data-au="sub"></div>
       <div class="slots">${BEL.map(() => '<i></i>').join('')}</div>
       <div class="row" style="justify-content:center;margin-top:12px">
-        ${main ? `<button class="btn" id="auJeda">${I('pause')}Jeda</button>` : `<button class="btn pri" id="auMulai">${I('play')}${a.st === 'pause' || a.st === 'run' ? 'Lanjutkan di sini' : 'Mulai audio'}</button>`}
+        ${main ? `<button class="btn" id="auJeda">${I('pause')}Jeda</button>` : `<button class="btn pri" id="auMulai">${I('play')}${a.st === 'pause' ? 'Lanjutkan' : 'Mulai audio'}</button>`}
         <button class="btn ghost" id="auReset">${I('reset')}Ulang</button>
         <select id="auLompat" style="width:auto" aria-label="Lompat ke putaran"><option value="">Lompat ke...</option>${BEL.map((_, i) => `<option value="${i + 1}">${i === 0 ? 'Awal' : 'Bel putaran ' + (i + 1)}</option>`).join('')}</select></div>
-      <p class="muted small" style="margin:10px 0 0">Audio berbunyi dari perangkat ini, jadi sambungkan ke speaker dan biarkan layar tetap menyala. Penguji melihat sisa waktu di pojok atas layarnya.</p></div>`;
+      <p class="muted small" style="margin:10px 0 0">Mulai audio juga menyalakan suara di perangkat ini. HP penguji bisa ikut berbunyi dengan tombol Bunyikan di halaman stasenya, dan semuanya mengikuti jeda atau lompat dari sini. Biarkan layar tetap menyala.</p></div>`;
   }
   function pasangAudio() {
     const m = $('#auMulai'); if (m) m.onclick = auMulai;
@@ -315,7 +372,7 @@
     const s = stase(sid);
     const head = bar(`${s.kode} ${esc(s.nama)}`, `Room <b>${esc(code)}</b> · Penguji`, nama ? `#/s/${code}/penguji/${sid}` : `#/s/${code}/penguji`, statusPill());
     if (!nama) {
-      app.innerHTML = head + `<div class="split"><aside class="side stack">${daftarNama(code, sid, null)}</aside>
+      app.innerHTML = head + `<div style="margin-bottom:14px">${kartuSuara()}</div><div class="split"><aside class="side stack">${daftarNama(code, sid, null)}</aside>
         <section class="stack">${linkDrive(sid)}<div class="card hide-mobile"><p class="muted" style="margin:0">Ketuk nama mahasiswa yang baru masuk ke stase, lalu tulis feedback.</p></div></section></div>`;
       pasangTambah(code, sid);
       return;
