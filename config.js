@@ -5,7 +5,20 @@ window.OSCE_CONFIG = {
   SUPABASE_URL: '',       // contoh: 'https://abcdefgh.supabase.co'
   SUPABASE_ANON_KEY: '',  // "anon public" key (aman ditaruh di web)
   // Daftar nama SGD, otomatis dipakai di setiap room baru (koordinator masih bisa mengubah per room).
-  SGD: [],
+  SGD: [
+    'Afifah Hani Indrasari',
+    'Alfond Putra Maheast',
+    'Atiqah Fauziah Putri Nuraziz',
+    'Dewi Noni Humaira',
+    'Fahmi Priya Husada',
+    'Jessica Tabita',
+    'Marcel Lukito',
+    'Najla Fikriya Amalina Zainal',
+    'Pramesti Narishwari',
+    'Razan Lauzai Muaddab',
+    'Salsabila Ulya Arsyah',
+    'Yacinta Eltrina',
+  ],
   // Link materi per stase untuk penguji. Hapus/ganti sesukanya; link hanya bisa dibuka oleh akun yang punya akses di Drive.
   DRIVE: {
     anamnesis: [
