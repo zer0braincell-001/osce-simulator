@@ -44,7 +44,6 @@ Tidak ada build step. Buka `index.html` lewat http (bukan file://).
 
 ## Catatan batasan v1
 - Z-score anak tidak dihitung otomatis; kunci menyebut grafik WHO yang dipakai + kategori Permenkes 2/2020.
-- Jam tiap HP dipakai untuk timer; selisih jam antar HP biasanya < 1 detik.
 
 ## Sumber data (cek ulang 14 Des 2026)
 - Checklist TTV (20 item), thorax (27), abdomen (23): persis manual Skill 1.2; contoh kalimat dari catatan "PEMFIS TTV THORAX ABDOMEN".
