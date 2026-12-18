@@ -269,8 +269,8 @@
       { t: 'Ambil ±5 ml handrub, operasikan dispenser dengan siku' },
       { t: 'Rendam kuku jari kanan di handrub ±5 detik' },
       { t: 'Usap dari ujung jari sampai siku dengan gerakan memutar sampai kering (10-15 detik), lalu tangan kiri' },
-      ...enamLangkah,
-      { t: 'Total waktu 1-3 menit' } ] },
+      { t: 'Ambil handrub lagi di telapak kiri' }, ...enamLangkah.slice(0, 5),
+      { t: 'Total waktu 1-3 menit', c: 'Checklist 3 tidak memakai gerakan memutar ujung jari di telapak.' } ] },
     surgscrub: { nama: 'Surgical handscrubbing (dalam ruang operasi)', item: [
       { t: 'Lepas semua perhiasan (jari, pergelangan, leher)' },
       { t: 'Memakai baju kamar operasi, masker, cap, goggle dan apron bila diperlukan' },
@@ -278,10 +278,10 @@
       { t: 'Ambil ±5 ml sabun antiseptik dengan siku' },
       { t: 'Rendam kuku jari kanan di sabun ±5 detik' },
       { t: 'Usap dari ujung jari sampai siku memutar (10-15 detik), lalu tangan kiri' },
-      ...enamLangkah,
+      { t: 'Ambil ±5 ml sabun lagi di telapak kiri' }, ...enamLangkah.slice(0, 5),
       { t: 'Bilas dengan air mengalir sampai bersih' },
       { t: 'Keringkan dengan handuk disposable satu sisi untuk satu tangan, dari telapak ke siku' },
-      { t: 'Total waktu 5 menit' } ] },
+      { t: 'Total waktu 5 menit', c: 'Checklist 4 tidak memakai gerakan memutar ujung jari di telapak.' } ] },
   };
   const glovesSteril = [
     { t: 'Menyiapkan sarung tangan steril (buka bungkus tanpa menyentuh bagian dalam)' },
@@ -292,11 +292,13 @@
     { t: 'Balikkan kedua lipatan dengan memasukkan jari ke celah lipatan' },
     { t: 'Rapikan letak sarung tangan pada jari' },
   ];
+  // Checklist-8 modul Skill 1.1 (5 butir)
   const gownSteril = [
-    { t: 'Ambil gown terlipat dengan satu tangan, hanya menyentuh lapisan dalam dekat leher' },
-    { t: 'Bentangkan menjauh dari meja/tubuh, sisi dalam menghadap pemakai, tidak menyentuh benda non-steril' },
-    { t: 'Masukkan kedua lengan; ujung jari tidak menyentuh bagian luar gown' },
-    { t: 'Asisten merapikan & mengikat dari bagian dalam/belakang; sabuk diputar dengan tab kertas' },
+    { t: 'Dengan satu tangan mengambil jubah operasi (gown terlipat), hanya menyentuh lapisan paling luar lipatan' },
+    { t: 'Memegang gown tanpa gown menyentuh tubuh dan benda lain yang tidak steril' },
+    { t: 'Memasukkan kedua lengan pada lengan gown' },
+    { t: '(Dibantu asisten) ujung jari tidak menyentuh bagian luar ujung gown' },
+    { t: 'Asisten merapikan gown, hanya menyentuh permukaan bagian dalam gown' },
   ];
 
   // ---------- Generator PPE ----------
@@ -403,6 +405,7 @@
       { t: 'Memilih growth chart sesuai indikator, jenis kelamin, umur', b: 2 },
       { t: 'Menyebutkan z-score hasil plotting' },
       { t: 'Menginterpretasikan z-score & menyimpulkan', b: 2 },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
     tbAnak: [
       { t: 'Sambung rasa, tujuan pengukuran & penilaian status gizi' },
@@ -415,6 +418,7 @@
       { t: 'Memilih growth chart sesuai indikator, jenis kelamin, umur', b: 2 },
       { t: 'Menyebutkan z-score hasil plotting' },
       { t: 'Menginterpretasikan z-score & menyimpulkan', b: 2 },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
     imtAnak: [
       { t: 'Sambung rasa & tujuan penilaian status gizi' },
@@ -424,6 +428,7 @@
       { t: 'Memilih growth chart IMT/U sesuai jenis kelamin & umur' },
       { t: 'Menyebutkan z-score hasil plotting' },
       { t: 'Menginterpretasikan z-score & menyimpulkan', b: 2 },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
     lila: [
       { t: 'Sambung rasa' },
@@ -436,6 +441,7 @@
       { t: 'Membaca skala pada posisi benar' },
       { t: 'Ulangi 3x, hitung rata-rata, catat' },
       { t: 'Interpretasi dengan baku rujukan yang benar', b: 2 },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
     bbDewasa: [
       { t: 'Sambung rasa', b: 2 },
@@ -445,6 +451,7 @@
       { t: 'Pengukuran benar: berdiri tegak, pandangan lurus, lengan di samping, tidak berpegangan; mata sejajar penunjuk', b: 2 },
       { t: 'Membaca skala pada posisi benar' },
       { t: 'Ulangi 3x, hitung rata-rata, catat' },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
     tbDewasa: [
       { t: 'Sambung rasa', b: 2 },
@@ -455,6 +462,7 @@
       { t: 'Pengukuran benar: inspirasi, min. 3 titik menempel dinding, mata sejajar', b: 2 },
       { t: 'Membaca skala pada posisi benar' },
       { t: 'Ulangi 3x, hitung rata-rata, catat' },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
     imtDewasa: [
       { t: 'Sambung rasa & tujuan pemeriksaan', b: 2 },
@@ -464,6 +472,7 @@
       { t: 'Pengukuran TB benar' },
       { t: 'Menghitung IMT' },
       { t: 'Interpretasi IMT dengan baku rujukan (Asia-Pasifik)', b: 2 },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
     rlpp: [
       { t: 'Sambung rasa & tujuan pemeriksaan' },
@@ -476,6 +485,7 @@
       { t: 'Catat lingkar panggul' },
       { t: 'Hitung RLPP', b: 2 },
       { t: 'Interpretasi RLPP dengan baku rujukan', b: 2 },
+      { t: 'Aspek profesionalisme: minta izin, hormat, hati-hati, perhatikan kenyamanan, sesuai prioritas, percaya diri, ucapkan terima kasih', b: 2 },
     ],
   };
   function klasImt(x) {

@@ -7,8 +7,15 @@ Web app statis (tanpa build) untuk latihan OSCE 6 stase: 101 Anamnesis, 102 PPE/
 Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per stase (waktu mengikuti bel).
 - **Koordinator**: buat room (kode 4 huruf), bagikan QR/link, isi daftar SGD, pantau **tabel feedback**
   (nama x stase). Ketuk sel untuk membaca feedback, lalu salin semua atau unduh CSV.
-- **Penguji**: masuk room, pilih Penguji, pilih stase. Saat teman SGD masuk, ketuk namanya, tulis feedback
-  (tanpa nilai, tanpa checklist), lalu **Selesai**. Hasilnya langsung masuk tabel koordinator.
+- **Penguji**: masuk room, pilih Penguji, pilih stase, lalu pilih **skenario stase** (atau Acak). Skenario berlaku untuk
+  semua nama di stase itu, seperti OSCE asli. Saat teman SGD masuk, ketuk namanya: muncul soal, info pasien simulasi,
+  kunci penguji, dan **checklist penilaian** (skor 0/1/2, dari lembar evaluasi modul). Tulis feedback, lalu **Selesai**.
+  Nilai (%) dan feedback langsung masuk tabel koordinator.
+  - Anamnesis (History Taking 21 butir + indikator empati) dan Integrasi (lembar evaluasi 20 butir) memakai checklist
+    yang sama untuk semua kasus; kasusnya menentukan soal dan jawaban pasien.
+  - PPE, pemeriksaan fisik, ekstremitas, dan antropometri: checklist mengikuti skenario (butir yang tidak diminta soal
+    tidak muncul atau ditandai N/A).
+  - Feedback menyimpan skenarionya sendiri, jadi mengganti skenario stase tidak mengubah nilai yang sudah tersimpan.
   Di halaman stase ada tombol ke materi Drive (manual + catatan), diatur di `config.js` bagian `DRIVE`.
 - **Mahasiswa yang diuji** tidak perlu membuka aplikasi. Cukup masuk stase setiap bel berbunyi.
 - Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
@@ -26,10 +33,13 @@ Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per
   Hening ditambahkan di tengah putaran dan sesudah suara pindah stase supaya durasinya pas.
   Dipakai m4a, bukan mp3: di MP3 VBR, lompat posisi (seek) di browser bisa meleset 4 sampai 6 detik dari suara aslinya.
 - Koordinator menekan **Mulai audio**; audio berbunyi dari HP/laptop koordinator (sambungkan ke speaker, layar dibiarkan menyala).
+- iPhone/iPad hanya memutar audio yang dimulai dari ketukan. Kalau HP menahan audio, ikon speaker berkedip dan muncul
+  tombol **Ketuk untuk menyalakan suara**. App tidak memakai AudioContext (di iOS bisa membuat suara ikut mati saat mode senyap)
+  dan meminta sesi audio "playback" di iOS 17 ke atas.
 - Penguji bisa menekan **Bunyikan** (atau ikon speaker di pojok atas) supaya audio juga berbunyi dari HP-nya. Semua HP mengikuti
   posisi audio koordinator: jam tiap HP disamakan dulu dengan jam koordinator (pesan bolak-balik seperti NTP), lalu tiap player
-  digeser halus (kecepatan 0,88 sampai 1,12) atau dilompatkan kalau selisihnya lebih dari 0,3 detik. Jeda keluaran
-  speaker dihitung otomatis kalau browser melaporkannya, dan tiap HP punya tombol geser ±0,1 detik untuk menyetel manual. Jeda, ulang, dan lompat ikut ke semua HP.
+  digeser halus (kecepatan 0,88 sampai 1,12) atau dilompatkan kalau selisihnya lebih dari 0,3 detik. Tiap HP punya tombol
+  geser ±0,1 detik untuk menyetel manual. Jeda, ulang, dan lompat ikut ke semua HP.
 - Semua penguji melihat sisa waktu sampai bel berikutnya di pojok atas (mis. "P3 · 04:12"). Jeda/ulang/lompat ke bel
   tertentu ikut tersinkron.
 
@@ -55,8 +65,10 @@ Tidak perlu bikin tabel. App hanya memakai kanal *broadcast* Realtime. Feedback 
 Folder ini bisa langsung di-upload ke Vercel (New Project → import repo / drag folder), Netlify, atau GitHub Pages.
 Tidak ada build step. Buka `index.html` lewat http (bukan file://).
 
-## Bank soal (tidak dipakai di alur saat ini)
-Data skenario dan checklist masih ada di `data-kasus.js` dan `data-stase.js` bila nanti dibutuhkan lagi.
+## Bank soal dan checklist
+Skenario dan checklist ada di `data-kasus.js` dan `data-stase.js`, diambil dari manual skills lab FK UNS 2026
+(Skill 1.1 APD checklist 1-8, Skill 1.2 tanda vital & IPPA thorax/abdomen, Limb Motor superior/inferior,
+Antropometri dewasa & anak, Medical Interview/History Taking, Integrasi I).
 
 ## Mengubah / menambah soal
 - `data-kasus.js`: kasus anamnesis & integrasi (naskah pasien, key findings, hipotesis, DD, TTV/PF).
