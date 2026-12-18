@@ -90,24 +90,24 @@ window.SOAL = {
   {
    "id": "1.4",
    "judul": "Nyeri dada",
-   "khusus": "Pendamping dominan",
-   "skenario": "Seorang laki-laki berusia 56 tahun datang ke klinik diantar istrinya karena nyeri dada berulang selama dua minggu. Saat ini pasien tidak nyeri. Istri pasien sering menjawab pertanyaan yang ditujukan kepada pasien.",
+   "khusus": "Meremehkan keluhan",
+   "skenario": "Seorang laki-laki berusia 56 tahun datang ke klinik atas desakan keluarganya karena nyeri dada berulang selama dua minggu. Saat ini pasien tidak nyeri dan terkesan menganggap keluhannya tidak penting.",
    "tugas": [
-    "Libatkan pendamping dengan sopan, tetapi pastikan informasi utama didapat langsung dari pasien.",
+    "Gali keluhan dengan sabar walaupun pasien meremehkannya; hargai pandangan pasien tanpa menghakimi.",
     "Lakukan anamnesis secara sistematis, termasuk faktor risiko.",
     "Tutup wawancara: tanyakan hal yang terlewat, buat resume anamnesis, buat kesepakatan dengan pasien, dan sampaikan langkah selanjutnya (signposting)."
    ],
    "info": null,
    "kunci": {
-    "sp": "Tn. Budi, 56 tahun, pegawai, dan istrinya (perlu dua pemeran). Istri cemas dan sering memotong (\"Itu, Dok, bapak ini bandel, rokoknya nggak berhenti\"); pasien cenderung meremehkan (\"Cuma capek kok, Dok\"). Pasien baru menjawab lengkap bila kandidat dengan sopan meminta pasien menjawab sendiri.",
-    "pembuka": "Istri: \"Dok, suami saya ini sering sakit dada, tapi nggak mau periksa.\"",
+    "sp": "Tn. Budi, 56 tahun, pegawai. Emosi: santai cenderung meremehkan (\"Cuma capek kok, Dok, istri saya saja yang khawatir\"), menjawab singkat dan mengecilkan keluhan (\"sebentar saja kok\"). Baru menceritakan detail, seperti penjalaran ke lengan dan sesak, bila kandidat bertanya spesifik dengan sabar.",
+    "pembuka": "\"Sebenarnya saya nggak apa-apa, Dok. Cuma kadang dada agak nggak enak, istri saya yang suruh periksa.\"",
     "jawaban": [
      "Nyeri di tengah dada seperti tertindih beban, kadang menjalar ke lengan kiri; skala 5/10, 3–5 menit.",
      "Muncul saat jalan cepat dan naik tangga; hilang setelah istirahat; tidak dipengaruhi napas dalam.",
      "Kadang sesak saat nyeri; tidak demam, tidak batuk, tidak pingsan.",
-     "Hipertensi 5 tahun, diabetes 3 tahun, merokok; ayah sakit jantung di usia 50 tahun (istri yang tahu detail ini)."
+     "Hipertensi 5 tahun, diabetes 3 tahun, merokok 1 bungkus/hari; ayah sakit jantung di usia 50 tahun."
     ],
-    "respons": "Berterima kasih kepada istri, meminta izin mendengar langsung dari pasien (\"Bu, terima kasih, boleh saya dengar dari Bapak dulu?\"), lalu melibatkan istri untuk informasi yang ia ketahui, seperti kebiasaan dan riwayat keluarga.",
+    "respons": "Tidak ikut meremehkan dan tidak menakut-nakuti; menghargai pasien (\"Bagus Bapak tetap datang\"), bertanya spesifik dan sabar tentang pola nyeri, lalu menjelaskan bahwa keluhan ini perlu diperiksa lebih lanjut.",
     "arah": "Angina pektoris stabil. DD: sindrom koroner akut (perlu disingkirkan), GERD, nyeri muskuloskeletal."
    },
    "lembar": [
