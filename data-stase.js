@@ -542,6 +542,56 @@
     inferior: { kel: 'nyeri lutut kiri saat naik tangga sejak 2 minggu', jawab: [['Lokasi', 'Lutut kiri bagian depan.'], ['Sifat', 'Ngilu, skala 4/10.'], ['Pemberat', 'Naik-turun tangga, jongkok.'], ['Peringan', 'Istirahat.'], ['Bengkak / kemerahan', 'Tidak.'], ['Riwayat jatuh / operasi', 'Pernah terkilir saat futsal setahun lalu.'], ['Keluarga', 'Tidak ada.'], ['Biaya', 'Mandiri.'], ['Alergi', 'Tidak ada.']] },
   };
 
+  // ---------- Lembar penilaian per modul (dipakai halaman penguji) ----------
+  // Satu stase bisa memakai beberapa lembar sekaligus (mis. soal TTV + abdomen, atau pakai APD + lepas APD + handrub).
+  const CL6 = [
+    { t: 'Memakai gown dengan prosedur yang benar' },
+    { t: 'Masker/respirator menutupi hidung, mulut dan dagu; kawat dieratkan di batang hidung; tali diikat erat di belakang kepala; cek kebocoran dengan inspirasi dan ekspirasi' },
+    { t: 'Memakai pelindung mata atau pelindung wajah' },
+    { t: 'Memakai sarung tangan paling akhir: jenis dan ukuran sesuai, dirapikan menutupi lengan gaun' },
+  ];
+  const CL7 = [
+    { t: 'Melepaskan sarung tangan' },
+    { t: 'Melepaskan gown' },
+    { t: 'Cuci tangan' },
+    { t: 'Melepaskan pelindung mata atau pelindung wajah' },
+    { t: 'Melepaskan masker atau respirator' },
+    { t: 'Cuci tangan' },
+  ];
+  window.LEMBAR = {
+    anamnesis: [{ id: 'ht', judul: 'History Taking (21 butir) + respons emosi pasien', items: CL.anamnesis }],
+    integrasi: [{ id: 'int', judul: 'Lembar evaluasi Integrasi I (20 butir)', items: CL.integrasi }],
+    ppe: [
+      { id: 'cl1', judul: 'CL 1 · Handrub di luar ruang operasi', items: CL.hh.handrub.item },
+      { id: 'cl2', judul: 'CL 2 · Handwash sabun & air di luar ruang operasi', items: CL.hh.handwash.item },
+      { id: 'cl3', judul: 'CL 3 · Surgical handrubbing', items: CL.hh.surgrub.item },
+      { id: 'cl4', judul: 'CL 4 · Surgical handscrubbing', items: CL.hh.surgscrub.item },
+      { id: 'cl5', judul: 'CL 5 · Sarung tangan steril tanpa jubah', items: glovesSteril },
+      { id: 'cl6', judul: 'CL 6 · Memakai APD di luar ruang operasi', items: CL6 },
+      { id: 'cl7', judul: 'CL 7 · Melepas APD di luar ruang operasi', items: CL7 },
+      { id: 'cl8', judul: 'CL 8 · Jubah operasi', items: gownSteril },
+    ],
+    pemfis: [
+      { id: 'ttv', judul: 'Tanda vital', items: CL.ttv },
+      { id: 'thorax', judul: 'Thorax (IPPA)', items: CL.thorax },
+      { id: 'abdomen', judul: 'Abdomen (IAPP)', items: CL.abdomen },
+    ],
+    ekstremitas: [
+      { id: 'superior', judul: 'Ekstremitas superior', items: CL.superior(true, false) },
+      { id: 'inferior', judul: 'Ekstremitas inferior', items: CL.inferior(true, false) },
+    ],
+    antropometri: [
+      { id: 'bb-dewasa', judul: 'Berat badan dewasa', items: CL_ANTRO.bbDewasa },
+      { id: 'tb-dewasa', judul: 'Tinggi badan dewasa', items: CL_ANTRO.tbDewasa },
+      { id: 'imt-dewasa', judul: 'IMT dewasa', items: CL_ANTRO.imtDewasa },
+      { id: 'lila', judul: 'LILA (dewasa / anak)', items: CL_ANTRO.lila },
+      { id: 'rlpp', judul: 'Rasio lingkar pinggang-panggul', items: CL_ANTRO.rlpp },
+      { id: 'bbu', judul: 'BB anak & BB/U', items: CL_ANTRO.bbAnak },
+      { id: 'tbu', judul: 'PB/TB anak & PB/U atau TB/U', items: CL_ANTRO.tbAnak },
+      { id: 'imtu', judul: 'IMT/U anak', items: CL_ANTRO.imtAnak },
+    ],
+  };
+
   window.STASE = [
     {
       id: 'anamnesis', kode: '101', nama: 'Anamnesis', warna: '#2563eb',

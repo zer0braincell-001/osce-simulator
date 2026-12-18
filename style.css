@@ -295,3 +295,13 @@ details.det .kv th { width: 42%; }
 @media (prefers-reduced-motion: reduce) { .ib.minta { animation: none; } }
 .sc button { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 520px) { .cl-i { grid-template-columns: 22px 1fr; } .cl-i .sc { grid-column: 2; } }
+
+/* ---------- pilihan lembar penilaian ---------- */
+.lembar { display: grid; gap: 8px; }
+.cek { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--bd); border-radius: 11px; cursor: pointer; background: var(--card); }
+.cek input { width: 20px; height: 20px; flex: none; accent-color: var(--acc); margin: 0; }
+.cek.on { border-color: var(--fg); background: var(--soft); font-weight: 600; }
+.cl-g.cl-lembar { background: var(--acc); color: var(--acc-fg); text-transform: none; letter-spacing: 0; font-size: 14px; }
+.sc button.sna { width: 38px; color: var(--mut); font-weight: 600; }
+.sc button.sna.on { background: var(--soft); border-color: var(--mut); color: var(--fg); }
+.cl-i.na .cl-t { text-decoration: line-through; text-decoration-color: var(--mut); }
