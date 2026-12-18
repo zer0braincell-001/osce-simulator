@@ -452,10 +452,11 @@
     return out;
   }
   function ubahSk(sid, patch) { Sync.set('sk:' + sid, Object.assign({ lembar: [], soal: null }, skOf(sid) || {}, patch)); }
-  // nilai: skor 0/1/2 dikali bobot dibagi skor maksimal; butir bertanda "–" (tidak diminta soal) tidak dihitung
+  // nilai: skor 0 (tidak dilakukan / salah) atau 1 (dilakukan benar) dikali bobot, dibagi skor maksimal;
+  // butir bertanda "–" (tidak diminta soal) tidak dihitung. Skor 2 dari versi lama dihitung sebagai 1.
   function hitungNilai(items, skor) {
     let dapat = 0, maks = 0, dinilai = 0, total = 0;
-    (items || []).forEach((it, i) => { if (it.g || it.na) return; const v = skor ? skor[i] : undefined; if (v === 'na') return; const b = it.b || 1; total++; maks += 2 * b; if (v != null) { dinilai++; dapat += v * b; } });
+    (items || []).forEach((it, i) => { if (it.g || it.na) return; const v = skor ? skor[i] : undefined; if (v === 'na') return; const b = it.b || 1; total++; maks += b; if (v != null) { dinilai++; dapat += (v >= 1 ? 1 : 0) * b; } });
     return { pct: maks ? Math.round((dapat / maks) * 100) : 0, dinilai, total };
   }
   const labelSoal = (x) => `${x.id} ${x.judul}${x.khusus ? ' · pasien ' + x.khusus.toLowerCase() : ''}`;
@@ -514,7 +515,7 @@
       no++;
       const v = skor ? skor[i] : undefined;
       const tombol = it.na ? '<span class="na-l">N/A</span>'
-        : [0, 1, 2].map((n) => `<button class="s${n}${v === n ? ' on' : ''}" data-skor="${i}" data-v="${n}" aria-label="Skor ${n} untuk butir ${no}" aria-pressed="${v === n}">${n}</button>`).join('')
+        : [0, 1].map((n) => { const on = v === n || (n === 1 && v === 2); return `<button class="s${n}${on ? ' on' : ''}" data-skor="${i}" data-v="${n}" aria-label="Skor ${n} untuk butir ${no}" aria-pressed="${on}">${n}</button>`; }).join('')
           + `<button class="sna${v === 'na' ? ' on' : ''}" data-skor="${i}" data-v="na" aria-label="Butir ${no} tidak diminta soal" title="Tidak diminta soal" aria-pressed="${v === 'na'}">–</button>`;
       return `<div class="cl-i${it.na || v === 'na' ? ' na' : ''}"><div class="cl-n">${no}</div><div><div class="cl-t">${esc(it.t)}${it.b > 1 ? `<span class="w">×${it.b}</span>` : ''}</div>${it.c ? `<div class="cl-c">${esc(it.c)}</div>` : ''}</div><div class="sc">${tombol}</div></div>`;
     }).join('')}</div>`;
@@ -552,7 +553,7 @@
               ${fb.selesai ? `<span class="pill" style="color:var(--ok)">${I('check')}Tersimpan ${jam(fb.t)}</span>` : ''}</div>
             <p class="small" style="margin:8px 0 0">${so ? `<b>Soal ${esc(labelSoal(so))}</b><br>` : ''}<span class="muted">${esc(skLabelDari(sid, sk))}</span>${beda ? ' <span class="muted">(pilihan saat dinilai; stase sekarang memakai pilihan lain)</span>' : ''}</p></div>
           ${so ? infoSoal(so) : ''}
-          <div class="lbl" style="margin:18px 0 8px">Checklist penilaian · 0 tidak / salah, 1 belum sempurna, 2 sempurna, – tidak diminta soal</div>
+          <div class="lbl" style="margin:18px 0 8px">Checklist penilaian · 0 tidak dilakukan / salah, 1 dilakukan benar, – tidak diminta soal</div>
           ${checklistHtml(items, skor)}
           <div class="card"><label class="f" style="margin:0">Feedback<textarea id="note" rows="5" style="margin-top:8px" placeholder="Yang sudah baik, yang perlu diperbaiki, saran">${esc(fb.note || '')}</textarea></label></div>
           <div class="dock"><div class="score" data-nilai>${n.pct}%</div>
@@ -604,9 +605,9 @@
   // butir yang belum sempurna, supaya koordinator langsung tahu bagian yang perlu diulang
   function rincianSkor(sid, f) {
     const items = itemsDari(sid, f.sk); if (!items.length || !f.skor) return '';
-    const kurang = items.map((it, i) => ({ it, v: f.skor[i] })).filter((x) => !x.it.g && !x.it.na && x.v !== 2 && x.v !== 'na');
-    if (!kurang.length) return '<p class="small" style="color:var(--ok)">Semua butir bernilai 2.</p>';
-    return `<details class="det-kecil"><summary class="small">${kurang.length} butir belum sempurna</summary><ul class="small">${kurang.map((x) => `<li><b>${x.v == null ? '–' : x.v}</b> · ${esc(x.it.t)}</li>`).join('')}</ul></details>`;
+    const kurang = items.map((it, i) => ({ it, v: f.skor[i] })).filter((x) => !x.it.g && !x.it.na && !(x.v >= 1) && x.v !== 'na');
+    if (!kurang.length) return '<p class="small" style="color:var(--ok)">Semua butir dilakukan benar.</p>';
+    return `<details class="det-kecil"><summary class="small">${kurang.length} butir bernilai 0 / belum dinilai</summary><ul class="small">${kurang.map((x) => `<li><b>${x.v == null ? '–' : x.v}</b> · ${esc(x.it.t)}</li>`).join('')}</ul></details>`;
   }
   function viewKoor(code) {
     const c = Sync.get('cfg') || {};

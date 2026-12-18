@@ -10,8 +10,9 @@ Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per
 - **Penguji**: masuk room, pilih Penguji, pilih stase, lalu pilih **soal** dari bank soal (sama dengan file
   *Bank Soal OSCE Latihan*, 38 soal) atau tekan Acak. Lembar penilaian modul yang cocok otomatis terpilih. Soal berlaku untuk
   semua nama di stase itu. Saat teman SGD masuk, ketuk namanya: muncul soal dan tugas kandidat, panduan pasien simulasi,
-  kunci, dan **checklist penilaian** (skor 0/1/2, tombol – untuk butir yang tidak diminta soal). Tulis feedback, lalu
+  kunci, dan **checklist penilaian** (skor 0 tidak dilakukan / salah atau 1 dilakukan benar, tombol – untuk butir yang tidak diminta soal). Tulis feedback, lalu
   **Selesai**. Nilai (%) dan feedback langsung masuk tabel koordinator.
+  - Semua soal APD (102) tanpa gown; butir gown di checklist 6-7 dinilai sebagai apron.
   - Lembar penilaian: 101 History Taking (21 butir) + respons emosi; 102 checklist 1-8 Skill 1.1; 103 tanda vital, thorax,
     abdomen; 104 superior, inferior; 105 lembar antropometri dewasa & anak; 106 lembar evaluasi Integrasi (20 butir).
   - Soal di luar bank soal: buka "Atur lembar penilaian sendiri" lalu centang lembarnya.

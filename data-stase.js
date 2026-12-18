@@ -545,14 +545,14 @@
   // ---------- Lembar penilaian per modul (dipakai halaman penguji) ----------
   // Satu stase bisa memakai beberapa lembar sekaligus (mis. soal TTV + abdomen, atau pakai APD + lepas APD + handrub).
   const CL6 = [
-    { t: 'Memakai gown dengan prosedur yang benar' },
+    { t: 'Memakai gown/apron dengan prosedur yang benar', c: 'Soal latihan memakai apron, tanpa gown.' },
     { t: 'Masker/respirator menutupi hidung, mulut dan dagu; kawat dieratkan di batang hidung; tali diikat erat di belakang kepala; cek kebocoran dengan inspirasi dan ekspirasi' },
     { t: 'Memakai pelindung mata atau pelindung wajah' },
-    { t: 'Memakai sarung tangan paling akhir: jenis dan ukuran sesuai, dirapikan menutupi lengan gaun' },
+    { t: 'Memakai sarung tangan paling akhir: jenis dan ukuran sesuai, dirapikan menutupi lengan gaun/pergelangan' },
   ];
   const CL7 = [
     { t: 'Melepaskan sarung tangan' },
-    { t: 'Melepaskan gown' },
+    { t: 'Melepaskan gown/apron' },
     { t: 'Cuci tangan' },
     { t: 'Melepaskan pelindung mata atau pelindung wajah' },
     { t: 'Melepaskan masker atau respirator' },

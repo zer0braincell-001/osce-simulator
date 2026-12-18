@@ -1,6 +1,6 @@
 // Bank soal latihan (sama dengan file Bank Soal OSCE Latihan.docx): 6 stase, 38 soal.
 // lembar = lembar penilaian modul yang dipakai soal itu (lihat window.LEMBAR di data-stase.js).
-// naAuto = pola teks butir yang otomatis ditandai "tidak diminta soal".
+// naAuto = pola teks butir yang otomatis ditandai "tidak diminta soal". Semua soal APD tanpa gown.
 window.SOAL = {
  "anamnesis": [
   {
@@ -262,17 +262,17 @@ window.SOAL = {
    "skenario": "Anda baru selesai memeriksa pasien di IGD dan tangan Anda tampak kotor terkena cairan tubuh. Anda kemudian akan melakukan tindakan pada pasien di ruang isolasi (di luar ruang operasi).",
    "tugas": [
     "Lakukan hand hygiene yang sesuai dengan kondisi tangan Anda.",
-    "Pakai APD: gown, masker, goggle, dan sarung tangan non-steril.",
+    "Pakai APD: apron, masker, goggle, dan sarung tangan non-steril.",
     "Lepaskan seluruh APD dengan urutan yang benar, disertai hand hygiene."
    ],
    "info": "Bahan tersedia: sabun antiseptik, air mengalir, tisu/handuk disposable, APD sesuai soal.",
    "kunci": {
     "jawaban": [
      "Antiseptic handwashing (CL2) 40–60 detik; bilas, keringkan, matikan keran dengan tisu.",
-     "Urutan pakai: gown → masker → goggle → sarung tangan non-steril. Nurse cap tidak diminta, dilewati.",
-     "Lepas: sarung tangan → gown (gulung bagian luar ke dalam) → hand hygiene → goggle → masker → hand hygiene."
+     "Urutan pakai: apron → masker → goggle → sarung tangan non-steril. Nurse cap tidak diminta, dilewati.",
+     "Lepas: sarung tangan → apron (gulung bagian luar ke dalam) → hand hygiene → goggle → masker → hand hygiene."
     ],
-    "arah": "Skenario dasar: luar OK, sabun dan air (CL2 + CL6 + CL7)."
+    "arah": "Skenario dasar: luar OK, sabun dan air (CL2 + CL6 + CL7). Butir gown dinilai sebagai apron."
    },
    "lembar": [
     "cl2",
@@ -307,28 +307,29 @@ window.SOAL = {
   },
   {
    "id": "2.4",
-   "judul": "Dalam OK, lengkap + jubah",
+   "judul": "Luar OK, APD lengkap",
    "khusus": null,
-   "skenario": "Anda akan menjadi operator pada operasi elektif. Lakukan persiapan lengkap di kamar operasi. Seorang asisten tersedia untuk membantu Anda.",
+   "skenario": "Anda akan memeriksa pasien di ruang isolasi (di luar ruang operasi). Tangan Anda tidak tampak kotor. Setelah tindakan, tangan Anda terkena cairan tubuh pasien.",
    "tugas": [
-    "Pakai headcap, masker, goggle, dan apron.",
-    "Lakukan surgical handscrubbing.",
-    "Pakai jubah operasi dan sarung tangan steril.",
-    "Lepaskan seluruh APD dengan urutan yang benar, disertai hand hygiene."
+    "Lakukan hand hygiene yang sesuai sebelum memakai APD.",
+    "Pakai APD: apron, masker, nurse cap, goggle dan face shield, serta sarung tangan non-steril.",
+    "Lepaskan seluruh APD dengan urutan yang benar, lalu lakukan hand hygiene yang sesuai dengan kondisi tangan Anda."
    ],
-   "info": "Bahan tersedia: sabun antiseptik, keran siku, handuk disposable, jubah operasi, sarung tangan steril.",
+   "info": "Gown tidak dipakai. Bahan tersedia: handrub, sabun antiseptik, air mengalir, tisu.",
    "kunci": {
     "jawaban": [
-     "Buka bungkus luar sarung tangan sebelum hand hygiene.",
-     "Surgical handscrubbing (CL4) total 5 menit; tangan selalu lebih tinggi dari siku; keringkan satu sisi handuk per tangan, telapak sampai siku.",
-     "Jubah (CL8) hanya menyentuh sisi dalam; asisten mengikat tali; sarung tangan steril teknik tertutup.",
-     "Lepas jubah dan sarung tangan (gulung bagian luar ke dalam) → hand hygiene → anteroom: goggle → headcap → masker → hand hygiene."
+     "Awal: antiseptic handrubbing (CL1) 20–30 detik karena tangan tidak tampak kotor.",
+     "Urutan pakai: apron → masker (cek kebocoran) → nurse cap → goggle dan face shield → sarung tangan non-steril paling akhir.",
+     "Lepas di anteroom: sarung tangan → apron → hand hygiene → face shield dan goggle → nurse cap → masker.",
+     "Akhir: tangan tampak kotor, jadi antiseptic handwashing sabun dan air (CL2) 40–60 detik."
     ],
-    "arah": "Skenario dasar: dalam OK, surgical handscrub (CL4 + CL8, sarung tangan teknik tertutup)."
+    "arah": "Lembar: CL1 + CL6 + CL7 + CL2. Butir gown di CL6/CL7 dinilai sebagai apron."
    },
    "lembar": [
-    "cl4",
-    "cl8"
+    "cl1",
+    "cl2",
+    "cl6",
+    "cl7"
    ],
    "naAuto": null
   },
