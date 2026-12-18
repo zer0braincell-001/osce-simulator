@@ -341,7 +341,7 @@
           <label class="f" style="margin-bottom:0">Nama kamu (opsional)<input id="nm" value="${esc(nama)}" placeholder="mis. Noni" autocomplete="name"></label>
         </div>
         <div class="grid g2">
-          <button class="card action" data-go="penguji"><span class="ic">${I('clip')}</span><div><b>Penguji</b><span>Pilih stase & lembar penilaian, ketuk nama teman yang masuk, isi checklist dan feedback.</span></div></button>
+          <button class="card action" data-go="penguji"><span class="ic">${I('clip')}</span><div><b>Penguji</b><span>Pilih stase & soal, ketuk nama teman yang masuk, isi checklist dan feedback.</span></div></button>
           <button class="card action" data-go="koor"><span class="ic">${I('layers')}</span><div><b>Koordinator</b><span>Buat room, atur daftar SGD, pantau tabel feedback.</span></div></button>
         </div>
         <p class="muted small">Mahasiswa yang diuji tidak perlu membuka aplikasi. Cukup masuk ke stase setiap bel berbunyi.</p>
@@ -440,50 +440,49 @@
   }
   const skLabelDari = (sid, sk) => lembarDipilih(sid, sk).map((l) => l.judul).join(' + ');
   function rngDari(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  // kasus pasien (opsional, hanya anamnesis & integrasi): soal, identitas, jawaban pasien, kunci
-  const cacheKasus = {};
-  function kasusDari(sid, sk) {
-    const ks = sk && sk.kasus; if (!ks || !ks.key || !tunggal(sid)) return null;
-    const s = stase(sid); if (!s.keys().includes(ks.key)) return null;
-    const id = sid + '|' + ks.key + '|' + ks.seed;
-    if (!cacheKasus[id]) { try { cacheKasus[id] = s.build(ks.key, rngDari(ks.seed)); } catch (e) { return null; } }
-    return cacheKasus[id];
+  // soal dari bank soal latihan (data-soal.js, sama dengan file docx): skenario, tugas, kunci & pasien simulasi
+  const SB = window.SOAL || {};
+  const soalStase = (sid) => SB[sid] || [];
+  const soalDari = (sid, sk) => (sk && sk.soal ? soalStase(sid).find((x) => x.id === sk.soal) || null : null);
+  // butir yang otomatis "tidak diminta soal" (mis. soal tanpa anamnesis / ROM aktif saja)
+  function skorAwal(items, so) {
+    const out = {}; if (!so || !so.naAuto) return out;
+    const re = new RegExp(so.naAuto, 'i');
+    items.forEach((it, i) => { if (!it.g && re.test(it.t)) out[i] = 'na'; });
+    return out;
   }
-  function ubahSk(sid, patch) { Sync.set('sk:' + sid, Object.assign({ lembar: [], kasus: null }, skOf(sid) || {}, patch)); }
+  function ubahSk(sid, patch) { Sync.set('sk:' + sid, Object.assign({ lembar: [], soal: null }, skOf(sid) || {}, patch)); }
   // nilai: skor 0/1/2 dikali bobot dibagi skor maksimal; butir bertanda "–" (tidak diminta soal) tidak dihitung
   function hitungNilai(items, skor) {
     let dapat = 0, maks = 0, dinilai = 0, total = 0;
     (items || []).forEach((it, i) => { if (it.g || it.na) return; const v = skor ? skor[i] : undefined; if (v === 'na') return; const b = it.b || 1; total++; maks += 2 * b; if (v != null) { dinilai++; dapat += v * b; } });
     return { pct: maks ? Math.round((dapat / maks) * 100) : 0, dinilai, total };
   }
+  const labelSoal = (x) => `${x.id} ${x.judul}${x.khusus ? ' · pasien ' + x.khusus.toLowerCase() : ''}`;
   function kartuSkenario(sid) {
-    const s = stase(sid), sk = skOf(sid), semua = lembarStase(sid);
-    let isi;
-    if (semua.length === 1) {
-      const k = kasusDari(sid, sk);
-      isi = `<div class="big" style="font-size:18px">${esc(semua[0].judul)}</div>
-        <p class="muted small" style="margin:4px 0 12px">Satu lembar untuk semua kasus.</p>
-        <div class="lbl">Kasus pasien (opsional)</div>
-        <div class="row"><select id="kasusPilih" class="grow" aria-label="Pilih kasus pasien"><option value="">Tanpa kasus (pasien pakai naskah sendiri)</option>${s.keys().map((key) => `<option value="${esc(key)}"${k && sk.kasus.key === key ? ' selected' : ''}>${esc(s.label(key))}</option>`).join('')}</select>
-          <button class="btn" id="kasusAcak">${I('shuffle')}Acak</button></div>
-        <p class="muted small" style="margin:8px 0 0">Kalau dipilih, halaman nama menampilkan soal, identitas, emosi, dan jawaban pasien.</p>`;
-    } else {
-      const dipilih = lembarDipilih(sid, sk).map((l) => l.id);
-      isi = `<div class="lembar">${semua.map((l) => `<label class="cek${dipilih.includes(l.id) ? ' on' : ''}"><input type="checkbox" data-lembar="${esc(l.id)}"${dipilih.includes(l.id) ? ' checked' : ''}><span>${esc(l.judul)}</span></label>`).join('')}</div>
-        <p class="muted small" style="margin:8px 0 0">Centang lembar sesuai soal. Soal gabungan (mis. TTV + abdomen, atau pakai APD + lepas APD + handrub) centang beberapa.</p>`;
-    }
-    return `<div class="card accent" style="--c:${s.warna}"><div class="lbl">Lembar penilaian stase ini</div>${isi}
-      <p class="muted small" style="margin:8px 0 0">Berlaku untuk semua nama di stase ini. Nilai yang sudah tersimpan tetap memakai lembarnya sendiri.</p></div>`;
+    const s = stase(sid), sk = skOf(sid), semua = lembarStase(sid), so = soalDari(sid, sk), daftar = soalStase(sid);
+    const dipilih = lembarDipilih(sid, sk);
+    const pilihSoal = `<div class="row"><select id="soalPilih" class="grow" aria-label="Pilih soal"><option value="">${so ? 'Ganti soal...' : 'Pilih soal...'}</option>${daftar.map((x) => `<option value="${esc(x.id)}">${esc(labelSoal(x))}</option>`).join('')}</select>
+        <button class="btn" id="soalAcak">${I('shuffle')}Acak</button></div>`;
+    const atur = semua.length > 1 ? `<details class="det-kecil" style="margin-top:10px"${so ? '' : ' open'}><summary class="small">Atur lembar penilaian sendiri${dipilih.length ? ` (${dipilih.length} dipilih)` : ''}</summary>
+        <div class="lembar" style="margin-top:8px">${semua.map((l) => { const on = dipilih.some((x) => x.id === l.id); return `<label class="cek${on ? ' on' : ''}"><input type="checkbox" data-lembar="${esc(l.id)}"${on ? ' checked' : ''}><span>${esc(l.judul)}</span></label>`; }).join('')}</div>
+        <p class="muted small" style="margin:8px 0 0">Untuk soal di luar bank soal. Soal gabungan: centang beberapa.</p></details>` : '';
+    return `<div class="card accent" style="--c:${s.warna}"><div class="lbl">Soal stase ini</div>
+      ${so ? `<div class="big" style="font-size:18px">${esc(labelSoal(so))}</div><p class="muted small" style="margin:6px 0 4px">${esc(so.skenario)}</p>` : '<p class="muted" style="margin:0 0 8px">Belum dipilih. Pilih dari bank soal (sama dengan PDF) atau acak.</p>'}
+      ${dipilih.length ? `<p class="small" style="margin:4px 0 10px"><b>Lembar penilaian:</b> ${esc(dipilih.map((l) => l.judul).join(' + '))}</p>` : ''}
+      ${pilihSoal}${atur}
+      <p class="muted small" style="margin:8px 0 0">Berlaku untuk semua nama di stase ini. Nilai yang sudah tersimpan tetap memakai pilihannya sendiri.</p></div>`;
   }
   function pasangSkenario(sid) {
     $$('[data-lembar]').forEach((cb) => (cb.onchange = () => {
       const now = lembarDipilih(sid, skOf(sid)).map((l) => l.id).filter((x) => x !== cb.dataset.lembar);
       if (cb.checked) now.push(cb.dataset.lembar);
       cb.closest('.cek').classList.toggle('on', cb.checked);
-      ubahSk(sid, { lembar: now });
+      ubahSk(sid, { lembar: now, soal: null });
     }));
-    const kp = $('#kasusPilih'); if (kp) kp.onchange = () => { ubahSk(sid, { kasus: kp.value ? { key: kp.value, seed: Math.floor(Math.random() * 2147483647) } : null }); kp.blur(); };
-    const ka = $('#kasusAcak'); if (ka) ka.onclick = () => { const ks = stase(sid).keys(); ubahSk(sid, { kasus: { key: ks[Math.floor(Math.random() * ks.length)], seed: Math.floor(Math.random() * 2147483647) } }); toast('Kasus diacak'); };
+    const pilih = (x) => ubahSk(sid, { soal: x.id, lembar: x.lembar.slice() });
+    const sp = $('#soalPilih'); if (sp) sp.onchange = () => { const x = soalStase(sid).find((y) => y.id === sp.value); if (x) { pilih(x); sp.blur(); toast('Soal ' + x.id); } };
+    const sa = $('#soalAcak'); if (sa) sa.onclick = () => { const d = soalStase(sid); if (!d.length) return; const x = d[Math.floor(Math.random() * d.length)]; pilih(x); toast('Soal ' + x.id + ' diacak'); };
   }
   // <details> tetap terbuka/tertutup walau halaman digambar ulang karena sinkron
   const bukaTutup = store.get('osce-buka', {});
@@ -491,25 +490,21 @@
   const det = (id, judul, isi, bawaan) => `<details class="card det" data-ingat="${id}"${(bukaTutup[id] ?? bawaan) ? ' open' : ''}><summary><b>${judul}</b></summary><div class="det-isi">${isi}</div></details>`;
   const kv = (rows) => `<table class="kv"><tbody>${rows.filter((r) => r && r[1] != null && r[1] !== '').map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table>`;
   const ul = (arr) => `<ul>${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  function infoKasus(sid, k) {
-    const out = [];
-    out.push(det('soal', 'Soal untuk kandidat', `<p class="soal-teks">${esc(k.soal || '')}</p>${k.sumber ? `<p class="muted small">Sumber: ${esc(k.sumber)}</p>` : ''}`, true));
-    const idn = k.idn || {}, em = idn.emosi;
-    let isi = kv([['Nama', idn.nama], ['Usia', idn.usia ? idn.usia + ' tahun' : ''], ['Jenis kelamin', idn.lp], ['Pekerjaan', idn.pekerjaan], ['Alamat', idn.alamat], ['Status', idn.status]]);
-    if (em) isi += `<div class="card amber" style="margin:10px 0"><b>Emosi: ${esc(em.nama)}</b><p class="small" style="margin:4px 0 0"><b>Akting:</b> ${esc(em.akting)}</p><p class="small" style="margin:4px 0 0"><b>Respons yang diharapkan:</b> ${esc(em.harapan)}</p></div>`;
+  function infoSoal(so) {
+    const out = [], k = so.kunci || {};
+    out.push(det('soal', 'Soal untuk kandidat', `${so.khusus ? `<span class="tag" style="margin-bottom:8px">Pasien khusus: ${esc(so.khusus)}</span>` : ''}
+      <p class="soal-teks">${esc(so.skenario)}</p><div class="lbl" style="margin-top:12px">Tugas</div><ol>${so.tugas.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${so.info ? `<p class="muted small">${esc(so.info)}</p>` : ''}`, true));
     if (k.sp) {
-      isi += `<p><b>Kalimat pembuka:</b> <i>"${esc(k.sp.pembuka)}"</i></p>`;
-      if (k.sp.jawaban && k.sp.jawaban.length) isi += `<input class="qa-search" id="qaCari" placeholder="Cari pertanyaan..." autocomplete="off"><table class="kv" id="qaTbl"><tbody>${k.sp.jawaban.map(([q, a]) => `<tr><th>${esc(q)}</th><td>${esc(a)}</td></tr>`).join('')}</tbody></table><p class="muted small">Jawab hanya bila kandidat menanyakan.</p>`;
+      let isi = `<p><b>Pasien:</b> ${esc(k.sp)}</p>`;
+      if (k.pembuka) isi += `<p><b>Kalimat pembuka:</b> <i>${esc(k.pembuka)}</i></p>`;
+      if (k.jawaban && k.jawaban.length) isi += `<div class="lbl">Jawaban bila ditanya</div>${ul(k.jawaban)}`;
+      if (k.respons) isi += `<div class="card amber" style="margin:10px 0 0"><b>Respons yang diharapkan</b><p class="small" style="margin:4px 0 0">${esc(k.respons)}</p></div>`;
+      out.push(det('sp', 'Pasien simulasi', isi, false));
+      if (k.arah) out.push(det('kunci', 'Arah diagnosis', `<p>${esc(k.arah)}</p>`, false));
+    } else {
+      const isi = (k.jawaban && k.jawaban.length ? ul(k.jawaban) : '') + (k.arah ? `<p class="muted small">${esc(k.arah)}</p>` : '');
+      if (isi) out.push(det('kunci', 'Poin kunci untuk penguji', isi, false));
     }
-    out.push(det('sp', 'Pasien simulasi', isi, false));
-    const kunci = [];
-    if (k.kunci && k.kunci.length) kunci.push(`<div class="lbl">Key findings</div>${ul(k.kunci)}`);
-    if (k.hipotesis) kunci.push(`<p><b>Hipotesis:</b> ${esc(k.hipotesis)}</p>`);
-    if (k.dd && k.dd.length) kunci.push(`<div class="lbl">Diagnosis banding</div>${ul(k.dd)}`);
-    if (k.ttv) kunci.push(`<div class="lbl">Bila kandidat meminta TTV</div>${kv([['TD', k.ttv.td + ' mmHg'], ['Nadi', k.ttv.n + 'x/menit'], ['Napas', k.ttv.rr + 'x/menit'], ['Suhu', k.ttv.s + ' °C']])}`);
-    if (k.pf && k.pf.length) kunci.push(`<div class="lbl">Bila kandidat meminta pemeriksaan fisik</div>${ul(k.pf)}`);
-    if (k.catatanPenguji) kunci.push(`<p class="muted small">${esc(k.catatanPenguji)}</p>`);
-    if (kunci.length) out.push(det('kunci', 'Kunci & catatan penguji', kunci.join(''), false));
     return out.join('');
   }
   function checklistHtml(items, skor) {
@@ -530,13 +525,13 @@
     const head = bar(`${s.kode} ${esc(s.nama)}`, `Room <b>${esc(code)}</b> · Penguji`, nama ? `#/s/${code}/penguji/${sid}` : `#/s/${code}/penguji`, statusPill());
     if (!nama) {
       app.innerHTML = head + `<div style="margin-bottom:14px">${kartuSuara()}</div><div class="split"><aside class="side stack">${kartuSkenario(sid)}${daftarNama(code, sid, null)}</aside>
-        <section class="stack">${linkDrive(sid)}<div class="card hide-mobile"><p class="muted" style="margin:0">Pilih lembar penilaian stase, lalu ketuk nama mahasiswa yang baru masuk. Checklist muncul di halaman nama.</p></div></section></div>`;
+        <section class="stack">${linkDrive(sid)}<div class="card hide-mobile"><p class="muted" style="margin:0">Pilih soal stase (dari bank soal), lalu ketuk nama mahasiswa yang baru masuk. Soal, kunci, dan checklist muncul di halaman nama.</p></div></section></div>`;
       pasangSkenario(sid); pasangTambah(code, sid);
       return;
     }
     const fb = fbOf(sid, nama) || {};
     const sk = fb.sk || skOf(sid);
-    const items = itemsDari(sid, sk), k = kasusDari(sid, sk);
+    const items = itemsDari(sid, sk), so = soalDari(sid, sk), awal = skorAwal(items, so);
     const names = sgd(), idx = names.indexOf(nama);
     const berikut = names.slice(idx + 1).concat(names.slice(0, Math.max(0, idx))).find((n) => n !== nama && !(fbOf(sid, n) || {}).selesai);
     if (!items.length) {
@@ -545,7 +540,7 @@
       pasangSkenario(sid); pasangTambah(code, sid);
       return;
     }
-    const skor = fb.skor || {};
+    const skor = Object.assign({}, awal, fb.skor || {});
     const n = hitungNilai(items, skor);
     const beda = fb.sk && skOf(sid) && JSON.stringify(fb.sk) !== JSON.stringify(skOf(sid));
     app.innerHTML = head + `
@@ -555,8 +550,8 @@
           <div class="card accent" style="--c:${s.warna}">
             <div class="row" style="justify-content:space-between"><div><div class="muted small">Penilaian untuk</div><div class="big">${esc(nama)}</div></div>
               ${fb.selesai ? `<span class="pill" style="color:var(--ok)">${I('check')}Tersimpan ${jam(fb.t)}</span>` : ''}</div>
-            <p class="small" style="margin:8px 0 0"><b>${esc(skLabelDari(sid, sk))}</b>${k ? ' · kasus: ' + esc(stase(sid).label(sk.kasus.key)) : ''}${beda ? ' <span class="muted">(pilihan saat dinilai; stase sekarang memakai pilihan lain)</span>' : ''}</p></div>
-          ${k ? infoKasus(sid, k) : ''}
+            <p class="small" style="margin:8px 0 0">${so ? `<b>Soal ${esc(labelSoal(so))}</b><br>` : ''}<span class="muted">${esc(skLabelDari(sid, sk))}</span>${beda ? ' <span class="muted">(pilihan saat dinilai; stase sekarang memakai pilihan lain)</span>' : ''}</p></div>
+          ${so ? infoSoal(so) : ''}
           <div class="lbl" style="margin:18px 0 8px">Checklist penilaian · 0 tidak / salah, 1 belum sempurna, 2 sempurna, – tidak diminta soal</div>
           ${checklistHtml(items, skor)}
           <div class="card"><label class="f" style="margin:0">Feedback<textarea id="note" rows="5" style="margin-top:8px" placeholder="Yang sudah baik, yang perlu diperbaiki, saran">${esc(fb.note || '')}</textarea></label></div>
@@ -568,9 +563,9 @@
       </div>`;
     pasangTambah(code, sid);
     const qa = $('#qaCari'); if (qa) qa.oninput = () => { const q = qa.value.toLowerCase(); $$('#qaTbl tr').forEach((tr) => (tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none')); };
-    const simpan = (patch) => { const now = fbOf(sid, nama) || {}; const gab = Object.assign({ note: '', selesai: false, skor: {} }, now, { sk: now.sk || sk }, patch); gab.nilai = hitungNilai(items, gab.skor).pct; Sync.set(fbKey(sid, nama), Object.assign(gab, { t: Date.now(), penguji: store.get('osce-nama', '') || now.penguji || '' })); };
+    const simpan = (patch) => { const now = fbOf(sid, nama) || {}; const gab = Object.assign({ note: '', selesai: false }, now, { sk: now.sk || sk }, patch); gab.skor = Object.assign({}, awal, now.skor || {}, patch.skor || {}); gab.nilai = hitungNilai(items, gab.skor).pct; Sync.set(fbKey(sid, nama), Object.assign(gab, { t: Date.now(), penguji: store.get('osce-nama', '') || now.penguji || '' })); };
     $$('[data-skor]').forEach((b) => (b.onclick = () => {
-      const i = +b.dataset.skor, v = b.dataset.v === 'na' ? 'na' : +b.dataset.v, cur = Object.assign({}, (fbOf(sid, nama) || {}).skor || {});
+      const i = +b.dataset.skor, v = b.dataset.v === 'na' ? 'na' : +b.dataset.v, cur = Object.assign({}, awal, (fbOf(sid, nama) || {}).skor || {});
       if (cur[i] === v) delete cur[i]; else cur[i] = v;
       $$(`[data-skor="${i}"]`).forEach((x) => { const on = String(cur[i]) === x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       const baris = b.closest('.cl-i'); if (baris) baris.classList.toggle('na', cur[i] === 'na');
@@ -580,16 +575,16 @@
     const note = $('#note');
     note.onchange = () => { if (note.value.trim() || fb.note) simpan({ note: note.value }); };
     $('#selesai').onclick = async () => {
-      const m = hitungNilai(items, (fbOf(sid, nama) || {}).skor || {});
+      const m = hitungNilai(items, Object.assign({}, awal, (fbOf(sid, nama) || {}).skor || {}));
       if (m.dinilai < m.total && !(await tanya(`${m.total - m.dinilai} butir belum dinilai dan dihitung 0 (tandai – kalau tidak diminta soal). Tetap simpan?`, 'Simpan'))) return;
       simpan({ note: note.value, selesai: true });
-      toast(`${nama}: ${hitungNilai(items, (fbOf(sid, nama) || {}).skor || {}).pct}% tersimpan`);
+      toast(`${nama}: ${hitungNilai(items, Object.assign({}, awal, (fbOf(sid, nama) || {}).skor || {})).pct}% tersimpan`);
       location.hash = `#/s/${code}/penguji/${sid}`;
     };
   }
 
   // ---------- koordinator ----------
-  const skLabel = (sid, f) => { try { return f.sk ? skLabelDari(sid, f.sk) : ''; } catch (e) { return ''; } };
+  const skLabel = (sid, f) => { try { if (!f.sk) return ''; const so = soalDari(sid, f.sk); return (so ? 'Soal ' + labelSoal(so) + ' · ' : '') + skLabelDari(sid, f.sk); } catch (e) { return ''; } };
   function ringkasan(sid, nama, f) {
     const s = stase(sid), sl = skLabel(sid, f);
     return { s, teks: `${nama} · ${s.kode} ${s.nama}${f.nilai != null ? ' · ' + f.nilai + '%' : ''}${sl ? '\nSkenario: ' + sl : ''}\n${f.note || '-'}` + (f.penguji ? `\n(Penguji: ${f.penguji})` : '') };

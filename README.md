@@ -7,16 +7,16 @@ Web app statis (tanpa build) untuk latihan OSCE 6 stase: 101 Anamnesis, 102 PPE/
 Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per stase (waktu mengikuti bel).
 - **Koordinator**: buat room (kode 4 huruf), bagikan QR/link, isi daftar SGD, pantau **tabel feedback**
   (nama x stase). Ketuk sel untuk membaca feedback, lalu salin semua atau unduh CSV.
-- **Penguji**: masuk room, pilih Penguji, pilih stase, lalu centang **lembar penilaian** sesuai soal (dari modul).
-  Pilihan berlaku untuk semua nama di stase itu. Saat teman SGD masuk, ketuk namanya: muncul **checklist penilaian**
-  (skor 0/1/2, tombol – untuk butir yang tidak diminta soal). Tulis feedback, lalu **Selesai**. Nilai (%) dan
-  feedback langsung masuk tabel koordinator.
-  - 101 Anamnesis: History Taking (21 butir) + respons emosi. 106 Integrasi: lembar evaluasi 20 butir. Keduanya satu lembar;
-    kasus pasien opsional (menampilkan soal, identitas, emosi, dan jawaban pasien).
-  - 102 PPE: checklist 1-8 modul Skill 1.1. 103 Pemfis: tanda vital, thorax, abdomen. 104 Ekstremitas: superior, inferior.
-    105 Antropometri: lembar dewasa (BB, TB, IMT, LILA, RLPP) dan anak (BB/U, PB-TB/U, IMT/U).
-  - Soal gabungan (mis. TTV + abdomen, atau pakai APD + lepas APD + handrub): centang beberapa lembar.
-  - Feedback menyimpan lembarnya sendiri, jadi mengganti lembar stase tidak mengubah nilai yang sudah tersimpan.
+- **Penguji**: masuk room, pilih Penguji, pilih stase, lalu pilih **soal** dari bank soal (sama dengan file
+  *Bank Soal OSCE Latihan*, 38 soal) atau tekan Acak. Lembar penilaian modul yang cocok otomatis terpilih. Soal berlaku untuk
+  semua nama di stase itu. Saat teman SGD masuk, ketuk namanya: muncul soal dan tugas kandidat, panduan pasien simulasi,
+  kunci, dan **checklist penilaian** (skor 0/1/2, tombol – untuk butir yang tidak diminta soal). Tulis feedback, lalu
+  **Selesai**. Nilai (%) dan feedback langsung masuk tabel koordinator.
+  - Lembar penilaian: 101 History Taking (21 butir) + respons emosi; 102 checklist 1-8 Skill 1.1; 103 tanda vital, thorax,
+    abdomen; 104 superior, inferior; 105 lembar antropometri dewasa & anak; 106 lembar evaluasi Integrasi (20 butir).
+  - Soal di luar bank soal: buka "Atur lembar penilaian sendiri" lalu centang lembarnya.
+  - Bank soal ada di `data-soal.js`. Feedback menyimpan soal dan lembarnya sendiri, jadi mengganti soal stase tidak
+    mengubah nilai yang sudah tersimpan.
 - **Mahasiswa yang diuji** tidak perlu membuka aplikasi. Cukup masuk stase setiap bel berbunyi.
 - Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
 
