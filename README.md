@@ -4,7 +4,8 @@ Web app statis (tanpa build) untuk latihan OSCE 6 stase: 101 Anamnesis, 102 PPE/
 103 Pemeriksaan fisik, 104 Ekstremitas, 105 Antropometri, 106 Integrasi.
 
 ## Alur
-Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per stase (waktu mengikuti bel).
+Halaman awal dipakai untuk masuk room sebagai Koordinator atau Penguji, atau membuka **Latihan mandiri** tanpa room.
+Tidak ada timer atau durasi per stase (waktu mengikuti bel).
 - **Koordinator**: buat room (kode 4 huruf), bagikan QR/link, isi daftar SGD, pantau **tabel feedback**
   (nama x stase). Ketuk sel untuk membaca feedback, lalu salin semua atau unduh CSV.
 - **Penguji**: masuk room, pilih Penguji, pilih stase, lalu pilih **soal** dari bank soal (sama dengan file
@@ -20,6 +21,23 @@ Halaman awal langsung masuk room. Tidak ada mode latihan, timer, atau durasi per
     mengubah nilai yang sudah tersimpan.
 - **Mahasiswa yang diuji** tidak perlu membuka aplikasi. Cukup masuk stase setiap bel berbunyi.
 - Daftar SGD bawaan bisa ditulis di `config.js` (`SGD: ['Nama 1', 'Nama 2']`) supaya tidak perlu diketik ulang tiap room.
+
+## Latihan mandiri
+Bisa dibuka tanpa kode room dan tanpa nama (`#/latihan`). Semuanya berjalan di perangkat itu saja: tidak masuk room, tidak
+mengirim apa pun ke Supabase, dan tidak muncul di tabel koordinator. Kalau tab-nya tadinya di dalam room, koneksi room
+dilepas dulu dan tersambung lagi saat masuk room kembali.
+- **APD dan cuci tangan** (`#/latihan/apd`), jawaban tertutup sampai diketuk:
+  - *Sesuai modul* (bawaan): generator `ppe` di `data-stase.js`, 41 kombinasi. Semua kombinasi yang memakai gown atau
+    jubah operasi dibuang. Catatan "Cek ke instruktur" dari generator ikut tampil di jawaban.
+  - *Acak bebas (urutan SGD)*: tiap alat dan teknik cuci tangan diacak sendiri-sendiri, jadi kombinasinya bisa tidak
+    realistis, dan urutannya berbeda dari modul. Menyimpan 10 soal terakhir selama halaman belum dimuat ulang.
+- **Antropometri** (`#/latihan/antropometri`): kasus acak IMT/U, BB/U, PB/U atau TB/U, BB/PB atau BB/TB, dan IMT dewasa,
+  dengan penilaian, langkah hitung, dan grafik. Tanggal ukur = tanggal hari ini. Statistik disimpan di browser.
+  - Anak: tabel LMS WHO 2006 (0-5 tahun) dan WHO 2007 (5-19 tahun) di `who.json`, kategori Permenkes 2/2020.
+    `who.json` jangan diubah; berkas ini hanya dimuat saat halaman antropometri dibuka.
+  - Dewasa: IMT Asia-Pasifik, sama dengan soal 5.1 (< 18,5 kurang; 18,5-22,9 normal; 23-24,9 BB lebih;
+    25-29,9 obesitas I; >= 30 obesitas II).
+- Kode: `latihan.js` (halaman) dan `latihan-antro-logic.js` (perhitungan, keluar sebagai `window.AntroWHO`).
 
 ## Room
 - Room tidak disimpan di server. Isinya tersimpan di browser tiap HP dan disalin antar HP lewat Supabase, jadi masuk lagi
@@ -78,7 +96,7 @@ Antropometri dewasa & anak, Medical Interview/History Taking, Integrasi I).
   (mis. urutan lepas penutup kepala di luar ruang operasi) diberi tanda peringatan (!) di naskah penguji.
 
 ## Catatan batasan v1
-- Z-score anak tidak dihitung otomatis; kunci menyebut grafik WHO yang dipakai + kategori Permenkes 2/2020.
+- Di stase 105 (Penguji), Z-score anak tidak dihitung otomatis; kunci menyebut grafik WHO yang dipakai + kategori Permenkes 2/2020.
 
 ## Sumber data (cek ulang 14 Des 2026)
 - Checklist TTV (20 item), thorax (27), abdomen (23): persis manual Skill 1.2; contoh kalimat dari catatan "PEMFIS TTV THORAX ABDOMEN".
