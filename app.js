@@ -31,6 +31,10 @@
     vol: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
     mute: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    x: '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>',
+    buku: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    perisai: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    ukur: '<path d="M16 2l6 6L8 22l-6-6z"/><path d="M13 5l2 2M10 8l3 3M7 11l2 2M4.5 13.5l3 3"/>',
   };
   const I = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
 
@@ -343,6 +347,7 @@
         <div class="grid g2">
           <button class="card action" data-go="penguji"><span class="ic">${I('clip')}</span><div><b>Penguji</b><span>Pilih stase & soal, ketuk nama teman yang masuk, isi checklist dan feedback.</span></div></button>
           <button class="card action" data-go="koor"><span class="ic">${I('layers')}</span><div><b>Koordinator</b><span>Buat room, atur daftar SGD, pantau tabel feedback.</span></div></button>
+          <a class="card action penuh" href="#/latihan"><span class="ic">${I('buku')}</span><div><b>Latihan mandiri</b><span>Soal APD dan antropometri acak dengan jawabannya. Tanpa kode room, tanpa nama.</span></div></a>
         </div>
         <p class="muted small">Mahasiswa yang diuji tidak perlu membuka aplikasi. Cukup masuk ke stase setiap bel berbunyi.</p>
       </div>`;
@@ -662,13 +667,23 @@
     };
   }
 
+  // ---------- latihan mandiri (latihan.js) ----------
+  function pageLatihan(sub) {
+    // kalau tab ini tadinya di dalam room, putuskan dulu supaya detak dan pesan jam room tidak terkirim dari sini;
+    // masuk lagi ke room akan menyambung ulang seperti biasa
+    if (Sync.code()) Sync.leave();
+    Latihan.buka(sub, { app, $, $$, esc, bar, toast, salin, I, store });
+  }
+
   // ---------- router ----------
   function route() {
     const h = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch (e) { return x; } });
     if (unsub && h[0] !== 's') { unsub(); unsub = null; }
     pendingDraw = null;
     $$('.modal').forEach((m) => m.remove());
+    Latihan.tutup();
     window.scrollTo(0, 0);
+    if (h[0] === 'latihan') return pageLatihan(h[1]);
     if (h[0] === 'room' || h[0] === 'sesi') return pageMasuk((h[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
     if (h[0] === 's' && h[1] && PERAN[h[2]]) {
       if (h[3] && !stase(h[3])) { location.hash = `#/s/${h[1]}/penguji`; return; }
